@@ -31,9 +31,9 @@ static class Ancrage
     static Ecran Sous(POINT p) => Ecran.Tous().FirstOrDefault(x => p.X >= x.Zone.L && p.X < x.Zone.R && p.Y >= x.Zone.T && p.Y < x.Zone.B);
     public static RECT Calculer(Ecran e, Rect z)
     {
-        var l = Libre(e); if (z.Width >= 1 && z.Height >= 1) return l; double w = l.R - l.L, h = l.B - l.T; int g = (int)Math.Round(8 * e.Echelle), m = g / 2;
+        var l = Libre(e); if (z.Width >= 1 && z.Height >= 1) return l; double w = l.R - l.L, h = l.B - l.T; // collees : aucun vide au bord ni entre les fenetres
         int x1 = l.L + (int)Math.Round(z.X * w), x2 = l.L + (int)Math.Round(z.Right * w), y1 = l.T + (int)Math.Round(z.Y * h), y2 = l.T + (int)Math.Round(z.Bottom * h);
-        return new RECT { L = x1 + (z.X < .01 ? g : m), R = x2 - (z.Right > .99 ? g : m), T = y1 + (z.Y < .01 ? g : m), B = y2 - (z.Bottom > .99 ? g : m) };
+        return new RECT { L = x1, R = x2, T = y1, B = y2 };
     }
     static void Mettre(IntPtr h, RECT r)
     {
