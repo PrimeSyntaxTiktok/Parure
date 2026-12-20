@@ -45,8 +45,11 @@ static class PressePapiers
         _h = new HwndSource(new HwndSourceParameters("Barre.presse") { ParentWindow = new IntPtr(-3), WindowStyle = 0 });
         _h.AddHook((IntPtr h, int m, IntPtr w, IntPtr l, ref bool ok) => { if (m == 0x31D) { _t.Stop(); _t.Start(); } return IntPtr.Zero; }); AddClipboardFormatListener(_h.Handle);
     }
+    static DateTime _sourd; /// <summary>Copie faite par nous : elle ne va pas dans l'historique.</summary>
+    public static void Ignorer(int ms) => _sourd = DateTime.Now.AddMilliseconds(ms);
     static async void Prendre()
     {
+        if (DateTime.Now < _sourd) return;
         try
         {
             GetWindowThreadProcessId(GetClipboardOwner(), out var pid); var exe = pid == 0 ? "" : Path.GetFileNameWithoutExtension(Processus(pid).exe ?? "").ToLowerInvariant(); if (Secrets.Contains(exe)) return;

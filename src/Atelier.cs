@@ -16,20 +16,23 @@ static class Atelier
     [
         new("barre", "Barre des tâches", "Interface", true), new("menu", "Menu Démarrer", "Interface", true, "barre"), new("centre", "Centre de contrôle", "Interface", true, "barre"),
         new("fichiers", "Explorateur", "Interface", true), new("notifs", "Notifications", "Interface", true), new("volume", "Volume", "Interface", true),
-        new("alttab", "Alt + Tab", "Interface", true), new("executer", "Exécuter", "Interface", true), new("clicdroit", "Clic droit", "Interface", true), new("taches", "Gestionnaire", "Interface", true),
+        new("alttab", "Alt + Tab", "Interface", true), new("executer", "Exécuter", "Interface", true), new("tableau", "Tableau de bord", "Interface", true), new("sortie", "Sortie du son", "Interface", true), new("chiffres", "Win + chiffre", "Interface", true, "barre"), new("raccourcis", "Raccourcis", "Interface", true), new("clicdroit", "Clic droit", "Interface", true), new("taches", "Gestionnaire", "Interface", true),
         new("bureaux", "Vue des bureaux", "Fenêtres", true), new("titre", "Menu des fenêtres", "Fenêtres", true), new("deplacer", "Déplacer partout", "Fenêtres", true), new("dialogues", "Boîtes de message", "Fenêtres", true),
-        new("menus", "Menus des apps", "Fenêtres", true), new("infobulles", "Infobulles", "Fenêtres", true), new("ouvrir", "Choix de fichier", "Fenêtres", true), new("bloque", "App bloquée", "Fenêtres", true), new("places", "Places des fenêtres", "Fenêtres", true), new("rouvrir", "Rouvrir une app", "Fenêtres", true),
+        new("menus", "Menus des apps", "Fenêtres", true), new("infobulles", "Infobulles", "Fenêtres", true), new("boutons", "Boutons", "Fenêtres", true, "couleurs"), new("onglets", "Onglets partout", "Fenêtres", true), new("ouvrir", "Choix de fichier", "Fenêtres", true), new("bloque", "App bloquée", "Fenêtres", true), new("places", "Places des fenêtres", "Fenêtres", true), new("rouvrir", "Rouvrir une app", "Fenêtres", true),
         new("bureau", "Bureau", "Espace de travail", true), new("widgets", "Widgets", "Espace de travail", true, "bureau"), new("ancrage", "Ancrage", "Espace de travail", true), new("projeter", "Projeter", "Espace de travail", true),
         new("temoin", "Témoins du clavier", "Espace de travail", true), new("accueil", "Accueil", "Espace de travail", true), new("veille", "Écran de veille", "Espace de travail", true), new("arret", "Arrêt et veille", "Espace de travail", true),
-        new("ilot", "Îlot", "Espace de travail", true), new("vivant", "Fond animé", "Espace de travail", true, "bureau"), new("etagere", "Étagère", "Espace de travail", true), new("coins", "Coins actifs", "Espace de travail", true),
+        new("ilot", "Îlot", "Espace de travail", true), new("vivant", "Fond animé", "Espace de travail", true, "bureau"), new("etagere", "Étagère", "Espace de travail", true), new("coins", "Coins actifs", "Espace de travail", true), new("roue", "Roue des apps", "Espace de travail", true), new("dessiner", "Dessin sur l'écran", "Espace de travail", true),
         new("parametres", "Paramètres", "Outils", true), new("presse", "Presse-papiers", "Outils", true), new("emoji", "Emojis", "Outils", true), new("capture", "Capture d'écran", "Outils", true),
         new("images", "Images", "Outils", true), new("lecteur", "Lecteur", "Outils", true), new("notes", "Notes", "Outils", true), new("calc", "Calculatrice", "Outils", true), new("proprietes", "Propriétés", "Outils", true), new("copie", "Copie", "Outils", true),
         new("apercu", "Aperçu rapide", "Outils", true), new("loupe", "Loupe", "Outils", true), new("horloge", "Horloge", "Outils", true), new("cles", "Clés USB", "Outils", true),
         new("jeu", "Barre de jeu", "Outils", true), new("clavier", "Clavier à l'écran", "Outils", true), new("archives", "Archives", "Outils", true),
+        new("filmer", "Filmer l'écran", "Outils", true), new("pipette", "Pipette", "Outils", true), new("regle", "Règle", "Outils", true), new("voix", "Lecture à voix haute", "Outils", true), new("appareils", "Appareils sans fil", "Outils", true),
+        new("pdf", "PDF", "Outils", true), new("dessin", "Dessin", "Outils", true), new("magneto", "Magnétophone", "Outils", true), new("polices", "Polices", "Outils", true), new("caracteres", "Caractères", "Outils", true), new("monpc", "Mon PC", "Outils", true),
+        new("lots", "Renommer en série", "Outils", true), new("convertir", "Convertir", "Outils", true),
         new("couleurs", "Couleurs et fenêtres", "Apparence", true), new("pointeurs", "Pointeurs", "Apparence", false), new("icones", "Dossiers et icônes", "Apparence", false),
         new("sons", "Sons", "Apparence", false), new("fond", "Fond d'écran", "Apparence", false), new("verrou", "Verrouillage", "Apparence", false),
         new("police", "Police", "Apparence", false), new("types", "Icônes des fichiers", "Apparence", false), new("terminal", "Terminal", "Apparence", false),
-        new("teintes", "Dossiers colorés", "Apparence", false), new("nuit", "Lumière du soir", "Apparence", true), new("souris", "Effets de souris", "Apparence", true),
+        new("teintes", "Dossiers colorés", "Apparence", false), new("nuit", "Lumière du soir", "Apparence", true), new("souris", "Effets de souris", "Apparence", true), new("epure", "Windows sans pub", "Apparence", false), new("reactif", "Réactivité", "Apparence", false),
     ];
     public const string Nom = "Parure", Ancien = "Atelier"; // nom public, et celui des versions 0.5.0 à 0.6.3
     public static readonly bool Isole = !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("BARRE_DATA"));
@@ -176,7 +179,7 @@ static class Atelier
         catch (Exception e) { Dossier.Journal("inscription : " + e.Message); }
     }
     // nos apps portent leur propre nom dans le menu Démarrer, sans toucher à celles de Windows
-    static readonly (string id, string nom, string arg)[] Apps = [("parametres", $"Paramètres ({Nom})", "--parametres"), ("images", $"Images ({Nom})", "--image"), ("lecteur", $"Lecteur ({Nom})", "--lecteur"), ("notes", $"Notes ({Nom})", "--notes"), ("calc", $"Calculatrice ({Nom})", "--calc"), ("horloge", $"Horloge ({Nom})", "--horloge")];
+    static readonly (string id, string nom, string arg)[] Apps = [("parametres", $"Paramètres ({Nom})", "--parametres"), ("images", $"Images ({Nom})", "--image"), ("lecteur", $"Lecteur ({Nom})", "--lecteur"), ("notes", $"Notes ({Nom})", "--notes"), ("calc", $"Calculatrice ({Nom})", "--calc"), ("horloge", $"Horloge ({Nom})", "--horloge"), ("pdf", $"PDF ({Nom})", "--pdf"), ("dessin", $"Dessin ({Nom})", "--dessin"), ("magneto", $"Magnétophone ({Nom})", "--magneto"), ("polices", $"Polices ({Nom})", "--polices"), ("caracteres", $"Caractères ({Nom})", "--caracteres"), ("monpc", $"Mon PC ({Nom})", "--pc")];
     static void Lien(string f, string arg = "") { dynamic sh = Activator.CreateInstance(Type.GetTypeFromProgID("WScript.Shell")); var l = sh.CreateShortcut(f); l.TargetPath = Exe; l.Arguments = arg; l.WorkingDirectory = Maison; l.Save(); }
 }
 

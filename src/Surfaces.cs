@@ -302,7 +302,7 @@ static class ClicBureau
     static void Fichiers_(string d) { if (Remplace.Actif) Fichiers.Ouvrir(d); else MenusSys.Lancer(d); }
     public static void Element(Point pt, List<string> l, Action<MenuF> debut = null)
     {
-        var r = new MenuComplet.Reprises { Debut = debut, Fini = () => Task.Delay(700).ContinueWith(_ => Application.Current?.Dispatcher.BeginInvoke(Plan.Bientot)), Verbes = { ["open"] = () => l.ForEach(Ouvrir) } }; if (Atelier.Est("proprietes") && l.All(Path.IsPathRooted)) r.Verbes["properties"] = () => Proprietes(l);
+        var r = new MenuComplet.Reprises { Debut = x => { debut?.Invoke(x); if (!l.All(Path.IsPathRooted)) return; if (l.Count > 1 && Atelier.Est("lots")) x.Ajouter("Renommer en série", "crayon", () => Lots.Ouvrir(l, _ => Plan.Bientot())); Convertir.Menu(x, l, _ => Plan.Bientot()); }, Fini = () => Task.Delay(700).ContinueWith(_ => Application.Current?.Dispatcher.BeginInvoke(Plan.Bientot)), Verbes = { ["open"] = () => l.ForEach(Ouvrir) } }; if (Atelier.Est("proprietes") && l.All(Path.IsPathRooted)) r.Verbes["properties"] = () => Proprietes(l);
         if (l.All(Path.IsPathRooted)) { r.Verbes["cut"] = () => Coquille.Copier(l, true); r.Verbes["copy"] = () => Coquille.Copier(l, false); r.Verbes["delete"] = () => Faire(() => Coquille.Supprimer(Porte(), l, false)); r.Verbes["copyaspath"] = () => { try { Clipboard.SetText(string.Join("\r\n", l)); } catch { } }; if (l.Count == 1) r.Verbes["rename"] = () => Renommer(l[0]); }
         MenuComplet.Ouvrir(pt, l, r, () => Court(pt, l));
     }

@@ -180,6 +180,7 @@ class BarreEcran : Couche
     }
 
     /// <summary>Icône épinglée dont le centre est sous le curseur.</summary>
+    public BoutonApp Numero(int n) => _apps.Children.Cast<BoutonApp>().ElementAtOrDefault(n);
     public BoutonApp Cible(double xEcran, BoutonApp sauf) => _apps.Children.Cast<BoutonApp>().FirstOrDefault(b => { if (b == sauf || b.A.Epingle == null) return false; var r = Place(b); double m = r.W * .22; return xEcran > r.L + m && xEcran < r.R - m; });
 
     static readonly CultureInfo Fr = new("fr-FR");

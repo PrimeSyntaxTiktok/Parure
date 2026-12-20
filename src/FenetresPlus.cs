@@ -33,9 +33,10 @@ static class Gestes
     [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] static extern IntPtr GetModuleHandle(string s);
 
     static uint _fil; static IntPtr _h; static Proc _p; static TProc _t; static volatile bool _titre, _bouger;
-    public static void Regler(bool titre, bool bouger)
+    static bool _roue, _molette;
+    public static void Regler(bool titre, bool bouger, bool roue = false)
     {
-        _titre = titre; _bouger = bouger; bool v = titre || bouger; if (!v) FenetreMenu.ToutRendre(); if (v == (_fil != 0)) return; if (!v) { PostThreadMessage(_fil, 0x12, IntPtr.Zero, IntPtr.Zero); _fil = 0; return; }
+        _titre = titre; _bouger = bouger; _roue = roue; bool v = titre || bouger || roue; if (!v) FenetreMenu.ToutRendre(); if (v == (_fil != 0)) return; if (!v) { PostThreadMessage(_fil, 0x12, IntPtr.Zero, IntPtr.Zero); _fil = 0; return; }
         var pret = new ManualResetEventSlim();
         new Thread(() =>
         {
@@ -59,7 +60,7 @@ static class Gestes
     }
     static void Verifier()
     {
-        if (!GetCursorPos(out var p)) return; bool v = _quoi != 0 || _droit != IntPtr.Zero || _avale || _bouger && Win || _titre && PresDuTitre(p);
+        if (!GetCursorPos(out var p)) return; bool v = _quoi != 0 || _droit != IntPtr.Zero || _avale || _molette || (_bouger || _roue) && Win || _titre && PresDuTitre(p);
         if (v && _h == IntPtr.Zero) _h = SetWindowsHookEx(14, _p, GetModuleHandle(null), 0); else if (!v && _h != IntPtr.Zero) { UnhookWindowsHookEx(_h); _h = IntPtr.Zero; }
     }
     static int Touche0(IntPtr h, POINT p) => SendMessageTimeout(h, 0x84, IntPtr.Zero, new IntPtr((p.Y & 0xFFFF) << 16 | p.X & 0xFFFF), 2, 60, out var r) == IntPtr.Zero ? 0 : r.ToInt32();
@@ -75,6 +76,8 @@ static class Gestes
             else if (e != 0x200) return 1; return CallNextHookEx(IntPtr.Zero, c, w, l);
         }
         if (_avale && e is 0x202 or 0x205) { _avale = false; return 1; }
+        if (_molette && e == 0x208) { _molette = false; return 1; }
+        if (_roue && e == 0x207 && Win && (Cible(m.p, out _) != IntPtr.Zero || _jamais.Contains(Classe(GetAncestor(WindowFromPoint(m.p), 2))))) { Clavier.Servi(); FinWin(0); _molette = true; var q = m.p; Application.Current?.Dispatcher.BeginInvoke(() => Roue.Ouvrir(q.X, q.Y)); return 1; }
         if (_bouger && e is 0x201 or 0x204 or 0x20A && Win)
         {
             var h = Cible(m.p, out var r); if (h == IntPtr.Zero) return CallNextHookEx(IntPtr.Zero, c, w, l); Clavier.Servi(); FinWin(0);
@@ -128,7 +131,7 @@ static class FenetreMenu
         bool dv = Devant(h); m.Ajouter("Toujours devant", dv ? "coche" : "epingle", () => Devant(h, !dv), null, true, dv ? Theme.Accent : null); bool vo = Voile.Sur == h; m.Ajouter("Estomper le reste", vo ? "coche" : "lune", () => { if (vo) Voile.Lever(); else Voile.Poser_(h); }, null, true, vo ? Theme.Accent : null); m.Ajouter("Miniature flottante", "volet", () => Miniature.De(h), null, !petit);
         int op = Opacite(h); m.Sous("Opacité", "oeil", null, x => { foreach (int v in new[] { 100, 90, 80, 65, 50, 35 }) x.Ajouter($"{v} %", v == op ? "coche" : null, () => Opacite(h, v)); return Task.CompletedTask; }, !Classe(h).StartsWith("HwndWrapper")); m.Ligne();
         if (ec.Count > 1) m.Sous("Envoyer vers", "filaire", null, x => { int n = 0; foreach (var e in ec.OrderBy(e => e.Zone.L)) { n++; if (e.H != moi) { var c = e; x.Ajouter($"Écran {n}" + (e.Principal ? " (principal)" : ""), "bureau", () => Envoyer(h, c)); } } return Task.CompletedTask; });
-        m.Ajouter("Centrer", "capture", () => Centrer(h, 0, 0), null, !grand); m.Sous("Taille", "grand", null, x => { foreach (var (w, ht) in new[] { (1920, 1080), (1600, 900), (1280, 720), (1080, 1080), (608, 1080) }) x.Ajouter($"{w} × {ht}", null, () => Centrer(h, w, ht)); return Task.CompletedTask; }, taille);
+        Grappe.Menu(m, h); m.Ajouter("Centrer", "capture", () => Centrer(h, 0, 0), null, !grand); m.Sous("Taille", "grand", null, x => { foreach (var (w, ht) in new[] { (1920, 1080), (1600, 900), (1280, 720), (1080, 1080), (608, 1080) }) x.Ajouter($"{w} × {ht}", null, () => Centrer(h, w, ht)); return Task.CompletedTask; }, taille);
         m.Ligne(); if (exe != null) m.Ajouter("Emplacement de l'app", "dossier", () => { if (Remplace.Actif) Fichiers.Ouvrir(Path.GetDirectoryName(exe)); else MenusSys.Lancer("explorer.exe", $"/select,\"{exe}\""); }); m.Ajouter("Fermer", "croix", () => Apps.Fermer(h), "Alt F4"); m.Ouvrir(p);
     }
     static RECT Libre(IntPtr mon) { var i = new MONITORINFO { cb = Marshal.SizeOf<MONITORINFO>() }; GetMonitorInfo(mon, ref i); return i.Travail; }

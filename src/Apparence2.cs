@@ -27,6 +27,10 @@ static partial class Apparence
             case "terminal": Terminal(); break;
             case "ancrage": foreach (var n in new[] { "EnableSnapBar", "EnableSnapAssistFlyout" }) Sauve.Poser(id, @"Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced", n, 0); break;
             case "cles": Sauve.Poser(id, @"Software\Microsoft\Windows\CurrentVersion\Explorer\AutoplayHandlers", "DisableAutoplay", 1); break;
+            case "epure":
+                foreach (var n in new[] { "SubscribedContent-338388Enabled", "SubscribedContent-338389Enabled", "SubscribedContent-338393Enabled", "SubscribedContent-353694Enabled", "SubscribedContent-353696Enabled", "SubscribedContent-353698Enabled", "SubscribedContent-310093Enabled", "SoftLandingEnabled", "SystemPaneSuggestionsEnabled", "SilentInstalledAppsEnabled", "PreInstalledAppsEnabled", "OemPreInstalledAppsEnabled" }) Sauve.Poser(id, @"Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager", n, 0);
+                foreach (var n in new[] { "ShowSyncProviderNotifications", "Start_IrisRecommendations", "Start_AccountNotifications" }) Sauve.Poser(id, @"Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced", n, 0); Sauve.Poser(id, @"Software\Microsoft\Windows\CurrentVersion\UserProfileEngagement", "ScoobeSystemSettingEnabled", 0); Sauve.Poser(id, @"Software\Microsoft\Windows\CurrentVersion\AdvertisingInfo", "Enabled", 0); Sauve.Poser(id, @"Software\Microsoft\Windows\CurrentVersion\Privacy", "TailoredExperiencesWithDiagnosticDataEnabled", 0); Sauve.Poser(id, @"Software\Microsoft\Windows\CurrentVersion\Search", "BingSearchEnabled", 0); Sauve.Poser(id, @"Software\Microsoft\Windows\CurrentVersion\SearchSettings", "IsDynamicSearchBoxEnabled", 0); break;
+            case "reactif": Sauve.Poser(id, @"Control Panel\Desktop", "MenuShowDelay", "60"); Sauve.Poser(id, @"Control Panel\Mouse", "MouseHoverTime", "120"); Sauve.Poser(id, @"Software\Microsoft\Windows\CurrentVersion\Explorer\Serialize", "StartupDelayInMSec", 0); if (!Atelier.Isole) { Spi(0x6B, 60, null, 0); Spi(0x67, 120, null, 0); } break;
             case "capture": Sauve.Poser(id, @"Control Panel\Keyboard", "PrintScreenKeyForSnippingEnabled", 0); break;
         }
     }
@@ -38,7 +42,8 @@ static partial class Apparence
             case "types": Sauve.Rendre(id); if (!Atelier.Isole) SHChangeNotify(0x08000000, 0, IntPtr.Zero, IntPtr.Zero); break;
             case "terminal": Sauve.Rendre(id); TerminalOrigine(); break;
             case "teintes": Barre.Teintes.Rendre(); break;
-            case "ancrage" or "capture" or "cles" or "jeu": Sauve.Rendre(id); break;
+            case "ancrage" or "capture" or "cles" or "jeu" or "epure": Sauve.Rendre(id); break;
+            case "reactif": Sauve.Rendre(id); if (!Atelier.Isole) { uint N(string c, string n, uint d) { try { using var k = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(c); return uint.TryParse(k?.GetValue(n) as string, out var v) ? v : d; } catch { return d; } } Spi(0x6B, N(@"Control Panel\Desktop", "MenuShowDelay", 400), null, 0); Spi(0x67, N(@"Control Panel\Mouse", "MouseHoverTime", 400), null, 0); } break;
         }
     }
 

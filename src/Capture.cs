@@ -41,7 +41,7 @@ static class Capture
         }
         catch (Exception e) { Dossier.Journal("capture : " + e.Message); Fermer(); }
     }
-    public static void Fermer() { _en = false; foreach (var v in _l) v.Partir(90); _l.Clear(); }
+    public static void Fermer() { Pipette.Abandon(); _en = false; foreach (var v in _l) v.Partir(90); _l.Clear(); }
     internal static void Repeindre() { foreach (var v in _l) v.Peindre(); }
     static string Ranger() { var i = Environment.GetFolderPath(Environment.SpecialFolder.MyPictures); var a = Path.Combine(i, "Screenshots"); return Directory.Exists(a) ? a : Path.Combine(i, "Captures d'écran"); }
     internal static async void Prendre(Viseur v, Int32Rect z)
@@ -57,7 +57,12 @@ static class Capture
         }
         catch (Exception e) { Dossier.Journal("capture : " + e.Message); Vignette0.Dire("Capture impossible"); }
     }
-    internal static void Couleur(Viseur v, int x, int y) { var px = new byte[4]; v.Gelee.CopyPixels(new Int32Rect(x, y, 1, 1), px, 4, 0); var t = $"#{px[2]:X2}{px[1]:X2}{px[0]:X2}"; Fermer(); try { Clipboard.SetDataObject(t, true); } catch { } Vignette0.Dire(t, Theme.B(255, px[2], px[1], px[0])); }
+    /// <summary>Range une image déjà prise, la copie et montre sa vignette.</summary>
+    internal static async void Garder(BitmapSource b)
+    {
+        try { for (int i = 0; ; i++) try { Clipboard.SetImage(b); break; } catch when (i < 5) { await Task.Delay(60); } if (Flottant.Fige != null) return; var d = Ranger(); Directory.CreateDirectory(d); var f = Coquille.Libre(d, "Capture " + DateTime.Now.ToString("yyyy-MM-dd HHmmss"), ".png"); await Task.Run(() => { var e = new PngBitmapEncoder(); e.Frames.Add(BitmapFrame.Create(b)); using var s = File.Create(f); e.Save(s); }); Vignette0.Montrer(b, f); } catch (Exception e) { Dossier.Journal("capture : " + e.Message); Vignette0.Dire("Capture impossible"); }
+    }
+    internal static void Couleur(Viseur v, int x, int y) { var px = new byte[4]; v.Gelee.CopyPixels(new Int32Rect(x, y, 1, 1), px, 4, 0); if (Pipette.Prise(Color.FromRgb(px[2], px[1], px[0]))) { Fermer(); return; } var t = $"#{px[2]:X2}{px[1]:X2}{px[0]:X2}"; Fermer(); try { Clipboard.SetDataObject(t, true); } catch { } Vignette0.Dire(t, Theme.B(255, px[2], px[1], px[0])); }
     /// <summary>Lecture du texte par Windows, sur le PC.</summary>
     public static async Task<string> Lire(BitmapSource b)
     {

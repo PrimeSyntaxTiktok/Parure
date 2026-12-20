@@ -546,6 +546,7 @@ class Exploreur : Window
             var e1 = c[0]; rp.Verbes["open"] = () => OuvrirElem(e1); rp.Verbes["rename"] = () => Page.V.Renommer(e1); if (e1.Dossier) rp.Verbes["paste"] = () => Coller(e1.Chemin);
             rp.Debut = x => { if (e1.Dossier) { x.Ajouter("Nouvel onglet", "onglet", () => Onglet(e1.Chemin)); x.Ajouter("Nouvelle fenêtre", "fenetre", () => Fichiers.Montrer(e1.Chemin, null)); x.Ajouter(EstEpingle(e1.Chemin) ? "Détacher" : "Épingler dans l'explorateur", "epingle", () => Epingler(e1.Chemin)); Teintes.Menu(x, e1.Chemin, Teinte); } else if (Atelier.Est("archives") && Archives.Ext.Contains(e1.Ext)) x.Ajouter("Extraire ici", "archive", () => Faire(async () => { var n = await Archives.Tout(e1.Chemin); if (n != null) Apres([n]); })); else if (Page.Cherche != "") x.Ajouter("Ouvrir l'emplacement", "dossier", () => Page.Aller(Path.GetDirectoryName(e1.Chemin), [e1.Chemin])); };
         }
+        var deb = rp.Debut; if (c.Count > 1 && Atelier.Est("lots") || Atelier.Est("convertir")) rp.Debut = x => { deb?.Invoke(x); if (c.Count > 1 && Atelier.Est("lots")) x.Ajouter("Renommer en série", "crayon", () => Lots.Ouvrir(l, n => Apres(n))); Convertir.Menu(x, l, n => Apres(n)); };
         MenuComplet.Ouvrir(pt, l, rp, () => MenuCourt(pt)); return;
     }
     void MenuCourt(Point pt)

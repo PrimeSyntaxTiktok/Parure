@@ -12,6 +12,7 @@ static class Natif
         public int L, T, R, B;
         public readonly int W => R - L;
         public readonly int H => B - T;
+        public readonly bool Contient(int x, int y) => x >= L && x < R && y >= T && y < B;
         public readonly bool Contient(RECT o) => L <= o.L && T <= o.T && R >= o.R && B >= o.B;
         public readonly bool Touche(RECT o) => L < o.R && R > o.L && T < o.B && B > o.T;
         public override readonly string ToString() => $"{L},{T} {W}x{H}";
@@ -73,10 +74,10 @@ static class Natif
     [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] static extern bool QueryFullProcessImageName(IntPtr h, int f, StringBuilder s, ref int n);
     [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] static extern int GetApplicationUserModelId(IntPtr h, ref int n, StringBuilder s);
     [DllImport("kernel32.dll")] static extern bool GetSystemTimes(out long idle, out long kernel, out long user);
-    [DllImport("gdi32.dll")] static extern bool DeleteObject(IntPtr h);
+    [DllImport("gdi32.dll")] public static extern bool DeleteObject(IntPtr h);
     [DllImport("gdi32.dll")] static extern int GetDIBits(IntPtr dc, IntPtr bmp, int s, int n, byte[] bits, ref BMI bi, int u);
-    [DllImport("user32.dll")] static extern IntPtr GetDC(IntPtr h);
-    [DllImport("user32.dll")] static extern int ReleaseDC(IntPtr h, IntPtr dc);
+    [DllImport("user32.dll")] public static extern IntPtr GetDC(IntPtr h);
+    [DllImport("user32.dll")] public static extern int ReleaseDC(IntPtr h, IntPtr dc);
     [DllImport("shell32.dll", CharSet = CharSet.Unicode, PreserveSig = false)]
     static extern void SHCreateItemFromParsingName(string n, IntPtr bc, ref Guid iid, [MarshalAs(UnmanagedType.Interface)] out object o);
     [DllImport("shell32.dll")] static extern int SHGetPropertyStoreForWindow(IntPtr h, ref Guid iid, [MarshalAs(UnmanagedType.Interface)] out IPropertyStore s);
@@ -189,7 +190,7 @@ static class Natif
     public static readonly IntPtr Marque = new(0x42415252); // touches envoyees par la barre elle-meme
     /// <summary>Écrit un texte dans l'app active, emojis compris.</summary>
     public static void Ecrire(string t) { var l = new List<INPUT>(); foreach (var c in t) { l.Add(new INPUT { type = 1, extra = Marque, scan = c, flags = 4 }); l.Add(new INPUT { type = 1, extra = Marque, scan = c, flags = 6 }); } SendInput((uint)l.Count, l.ToArray(), Marshal.SizeOf<INPUT>()); }
-    [DllImport("dwmapi.dll", EntryPoint = "DwmGetWindowAttribute")] static extern int DwmRect(IntPtr h, int a, out RECT v, int cb);
+    [DllImport("dwmapi.dll", EntryPoint = "DwmGetWindowAttribute")] public static extern int DwmRect(IntPtr h, int a, out RECT v, int cb);
     /// <summary>Contour visible d'une fenêtre, sans son ombre.</summary>
     public static RECT Contour(IntPtr h) => DwmRect(h, 9, out var r, 16) == 0 ? r : GetWindowRect(h, out r) ? r : default;
     public static void Touches(params ushort[] vk)

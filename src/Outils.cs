@@ -34,10 +34,13 @@ static class Outils
             if (b is "calc" or "calc.exe" or "calculator:" || b.StartsWith("microsoft.windowscalculator_")) { if (!Atelier.Est("calc")) return false; Lancer("--calc"); return true; }
             if (b.StartsWith("ms-clock:") || b.StartsWith("microsoft.windowsalarms_")) { if (!Atelier.Est("horloge")) return false; Lancer("--horloge"); return true; }
             if (b is "notepad" or "notepad.exe" || b.StartsWith("microsoft.windowsnotepad_")) { if (!Atelier.Est("notes")) return false; Lancer("--notes"); return true; }
+            if (b is "mspaint" or "mspaint.exe" || b.StartsWith("microsoft.paint_")) { if (!Atelier.Est("dessin")) return false; Lancer("--dessin"); return true; }
+            if (b is "charmap" or "charmap.exe") { if (!Atelier.Est("caracteres")) return false; Lancer("--caracteres"); return true; } if (b is "winver" or "winver.exe" or "msinfo32" or "msinfo32.exe") { if (!Atelier.Est("monpc")) return false; Lancer("--pc"); return true; }
+            if (b.StartsWith("microsoft.windowssoundrecorder_")) { if (!Atelier.Est("magneto")) return false; Lancer("--magneto"); return true; }
             if (b is "taskmgr" or "taskmgr.exe") { if (!Atelier.Est("taches")) return false; Lancer("--taches"); return true; }
             if (b is "explorer" or "explorer.exe" && Remplace.Actif) { Fichiers.Ouvrir("accueil:"); return true; }
             if (!File.Exists(f)) return false; var x = Path.GetExtension(b); if (Archives.Ext.Contains(x)) { if (!Atelier.Est("archives")) return false; Lancer("--archive", f); return true; }
-            var (id, arg) = Images.Contains(x) ? ("images", "--image") : Textes.Contains(x) ? ("notes", "--notes") : Medias.Contains(x) ? ("lecteur", "--lecteur") : (null, null);
+            var (id, arg) = Images.Contains(x) ? ("images", "--image") : Textes.Contains(x) ? ("notes", "--notes") : Medias.Contains(x) ? ("lecteur", "--lecteur") : VuePdf.Ext.Contains(x) ? ("pdf", "--pdf") : VuePolices.Ext.Contains(x) ? ("polices", "--polices") : (null, null);
             if (id == null || !Atelier.Est(id) || id == "notes" && new FileInfo(f).Length > 12_000_000) return false; Lancer(arg, f); return true;
         }
         catch (Exception e) { Dossier.Journal($"ouverture {f} : {e.Message}"); return false; }
@@ -49,7 +52,8 @@ static class Outils
     static DateTime _dernier;
     public static void Surveiller(IntPtr h)
     {
-        if (Classe(h) != "ApplicationFrameWindow") return; var (id, arg) = Titre(h) switch { "Paramètres" or "Settings" => ("parametres", "--parametres"), "Calculatrice" or "Calculator" => ("calc", "--calc"), "Horloge" or "Clock" => ("horloge", "--horloge"), _ => (null, null) };
+        var cl = Classe(h); if (cl is not ("ApplicationFrameWindow" or "MSPaintApp" or "#32770" or "WinUIDesktopWin32WindowClass" or "MyCharMap")) return; var ti = Titre(h);
+        var (id, arg) = cl == "MSPaintApp" ? ti.StartsWith("Sans titre") || ti.StartsWith("Untitled") ? ("dessin", "--dessin") : (null, null) : cl == "#32770" ? ti is "À propos de Windows" or "About Windows" ? ("monpc", "--pc") : (null, null) : cl == "MyCharMap" ? ("caracteres", "--caracteres") : ti is "Enregistreur vocal" or "Magnétophone" or "Sound Recorder" ? ("magneto", "--magneto") : cl != "ApplicationFrameWindow" ? (null, null) : ti switch { "Paramètres" or "Settings" => ("parametres", "--parametres"), "Calculatrice" or "Calculator" => ("calc", "--calc"), "Horloge" or "Clock" => ("horloge", "--horloge"), _ => (null, null) };
         if (id == null || !Atelier.Est(id) || Laissee() && id == "parametres") return; PostMessage(h, 0x10, IntPtr.Zero, IntPtr.Zero); if (DateTime.Now - _dernier < TimeSpan.FromSeconds(2)) return; _dernier = DateTime.Now; Lancer(arg);
     }
 
@@ -59,7 +63,7 @@ static class Outils
     public static int Principal(string[] a)
     {
         var app = new Application { ShutdownMode = ShutdownMode.OnLastWindowClose }; SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext(app.Dispatcher)); app.DispatcherUnhandledException += (_, e) => { Dossier.Journal(a[0] + " : " + e.Exception); e.Handled = true; }; Theme.Choisir(Config.Charger().Couleur); Coquille.MenusSombres();
-        string f = a.Length > 1 ? a[1] : null; Window w = a[0] switch { "--parametres" => new Parametres(f), "--image" => new VueImage(f), "--notes" => new Notes(f), "--calc" => new Calc(), "--lecteur" => new Lecteur(f), "--proprietes" => new Proprietes(a[1..]), "--horloge" => new Reveil(f), "--archive" => new VueArchive(f), _ => null };
+        string f = a.Length > 1 ? a[1] : null; Window w = a[0] switch { "--parametres" => new Parametres(f), "--image" => new VueImage(f), "--notes" => new Notes(f), "--calc" => new Calc(), "--lecteur" => new Lecteur(f), "--proprietes" => new Proprietes(a[1..]), "--horloge" => new Reveil(f), "--archive" => new VueArchive(f), "--pdf" => new VuePdf(f), "--dessin" => new VueDessin(f), "--magneto" => new Magneto(f), "--polices" => new VuePolices(f), "--caracteres" => new Caracteres(), "--pc" => new MonPc(), _ => null };
         if (w == null) return 1; w.Loaded += (_, _) => { PremierPlan(new WindowInteropHelper(w).Handle); w.Activate(); }; return app.Run(w);
     }
 }

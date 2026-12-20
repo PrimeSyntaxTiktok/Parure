@@ -10,7 +10,7 @@ using Windows.Media.Control;
 namespace Barre;
 
 /// <summary>Périphériques audio, volumes et sessions des apps.</summary>
-static class Audio
+static partial class Audio
 {
     [StructLayout(LayoutKind.Sequential)] struct PV { public ushort vt, a, b, c; public IntPtr p, q; }
     [StructLayout(LayoutKind.Sequential, Pack = 4)] struct PK { public Guid g; public uint p; }
@@ -201,11 +201,11 @@ static class Clavier
     static uint _fil; static IntPtr _h; static Proc _p; static bool _win, _seul, _tab;
     /// <summary>0 = menu, sinon la lettre du raccourci ; 0x100 et plus : fenêtres (Alt+Tab).</summary>
     public static event Action<uint> Demande;
-    public const uint Suivante = 0x100, Precedente = 0x101, Lacher = 0x102, Annuler = 0x103, Toutes = 0x104, Eteindre = 0x105, Bureaux = 0x106, LoupeFin = 0x107, MenuTitre = 0x108, Ecran = 0x109, Rouvrir = 0x10A;
+    public const uint Suivante = 0x100, Precedente = 0x101, Lacher = 0x102, Annuler = 0x103, Toutes = 0x104, Eteindre = 0x105, Bureaux = 0x106, LoupeFin = 0x107, MenuTitre = 0x108, Ecran = 0x109, Rouvrir = 0x10A, Dessine = 0x10B, Couleur = 0x10C, Film = 0x10D, Mesure = 0x10E, Sorties = 0x10F, Parle = 0x110, Aide = 0x70, Bord = 0x57;
     /// <summary>La touche Windows sert à autre chose (souris) : la relâcher n'ouvre pas le menu.</summary>
     public static void Servi() => _seul = false;
     static bool A(string id) => Atelier.Est(id);
-    static string Element(uint vk) => vk switch { 0x41 or 0x4E => "centre", 0x53 or 0x58 => "menu", 0x45 => "fichiers", 0x52 => "executer", 0x09 => A("bureaux") ? "bureaux" : "alttab", 0xBB or 0x6B or 0xBD or 0x6D => "loupe", 0x36 when Loupe.Active => "loupe", 0x56 => "presse", 0xBE => "emoji", 0x49 => "parametres", 0x50 => "projeter", 0x47 => "jeu", 0x25 or 0x26 or 0x27 or 0x28 => "ancrage", _ => null };
+    static string Element(uint vk) => vk switch { 0x41 or 0x4E => "centre", 0x53 or 0x58 => "menu", 0x45 => "fichiers", 0x52 => "executer", 0x09 => A("bureaux") ? "bureaux" : "alttab", 0xBB or 0x6B or 0xBD or 0x6D => "loupe", 0x36 when Loupe.Active => "loupe", >= 0x31 and <= 0x39 => "chiffres", Aide => "raccourcis", Bord => "tableau", 0x56 => "presse", 0xBE => "emoji", 0x49 => "parametres", 0x50 => "projeter", 0x47 => "jeu", 0x25 or 0x26 or 0x27 or 0x28 => "ancrage", _ => null };
     static bool Bas(int k) => GetAsyncKeyState(k) < 0;
 
     public static void Demarrer()
@@ -237,11 +237,12 @@ static class Clavier
                 }
                 else if (bas && _win)
                 {
-                    bool seul = _seul; _seul = false; bool fl = k.vk is >= 0x25 and <= 0x28 or 0xBB or 0x6B or 0xBD or 0x6D or 0x36;
+                    bool seul = _seul; _seul = false; bool fl = k.vk is >= 0x25 and <= 0x28 or 0xBB or 0x6B or 0xBD or 0x6D or (>= 0x31 and <= 0x39);
                     if (k.vk == 0x1B && Loupe.Active) { Natif.FinWin(0); Demande?.Invoke(LoupeFin); return 1; }
                     if (k.vk == 0x53 && Bas(0x10) && !Bas(0x11) && A("capture")) { Natif.FinWin(0); Demande?.Invoke(0x2C); return 1; }
                     if (k.vk == 0x4F && Bas(0x11) && !Bas(0x12) && A("clavier")) { Natif.FinWin(0); Demande?.Invoke(Ecran); return 1; }
                     if (k.vk == 0x54 && Bas(0x10) && !Bas(0x11) && !Bas(0x12) && A("rouvrir")) { Natif.FinWin(0); Demande?.Invoke(Rouvrir); return 1; }
+                    if (!Bas(0x12) && Bas(0x10) != Bas(0x11) && (Bas(0x10) ? k.vk switch { 0x44 => ("dessiner", Dessine), 0x43 => ("pipette", Couleur), 0x52 => ("filmer", Film), _ => (null, 0u) } : k.vk switch { 0x4D => ("regle", Mesure), 0x56 => ("sortie", Sorties), 0x0D => ("voix", Parle), _ => (null, 0u) }) is { Item1: { } nom } duo && A(nom)) { Natif.FinWin(0); if (seul) Demande?.Invoke(duo.Item2); return 1; }
                     if (Element(k.vk) is { } el && A(el) && !Bas(0x10) && !Bas(0x11) && !Bas(0x12))
                     {
                         Natif.FinWin(0); if (seul || fl) Demande?.Invoke(k.vk == 9 ? A("bureaux") ? Bureaux : Toutes : k.vk); return 1;
