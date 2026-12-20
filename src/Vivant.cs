@@ -17,7 +17,7 @@ static class Vivant
     static readonly List<Toile> _l = []; static DispatcherTimer _t; static string _cle;
     public static bool Actif => _l.Count > 0;
     /// <summary>Suit le bureau de Parure : sans lui, ses icônes seraient cachées.</summary>
-    public static void Regler() { bool v = Plan.Pret && Atelier.Est("vivant"); if (!v) { if (Actif) Arreter(); return; } if (Actif) { if (Cle() == _cle) return; Arreter(); } Demarrer(); }
+    public static void Regler() { bool v = Plan.Pret && Atelier.Est("vivant") && Config.Charger().Vivant != Papiers.Fixe; if (!v) { if (Actif) Arreter(); return; } if (Actif) { if (Cle() == _cle) return; Arreter(); } Demarrer(); }
     static string Cle() { var c = Config.Charger(); return $"{c.Vivant}|{c.VivantVideo}|{Theme.Ton}"; }
     static void Demarrer()
     {
@@ -33,21 +33,23 @@ static class Vivant
     /// <summary>Vrai s'il n'y a que des toiles entre celle-ci et le bureau.</summary>
     public static bool AuFond(IntPtr h) { while ((h = Natif.GetWindow(h, 2)) != IntPtr.Zero) if (!Mienne(h)) return !IsWindowVisible(h) || Classe(h) is "Progman" or "WorkerW"; return true; }
     public static void Choisir(string style, string video = null) { var c = Config.Charger(); c.Vivant = style; if (video != null) c.VivantVideo = video; c.Enregistrer(); Atelier.Prevenir(); }
-    public static void Menu(MenuF m) => m.Sous("Fond animé", "video", null, Choix);
-    public static Task Choix(MenuF x)
-    {
-        var c = Config.Charger(); foreach (var (id, nom) in Styles) x.Ajouter(nom, id == c.Vivant ? "coche" : null, () => Choisir(id)); x.Ajouter("Une vidéo…", c.Vivant == "video" ? "coche" : null, () => { var d = new Microsoft.Win32.OpenFileDialog { Filter = "Vidéos|*.mp4;*.wmv;*.mov;*.mkv;*.avi;*.m4v;*.webm" }; if (d.ShowDialog() == true) Choisir("video", d.FileName); }); return Task.CompletedTask;
-    }
 
     public class Toile : Collee
     {
+        readonly Decor _d;
+        public Toile(Ecran e, string style, string video) : base(e, false) { Background = Brushes.Black; Content = _d = new Decor(e.Zone.W / e.Echelle, e.Zone.H / e.Echelle, style, video, 7 + e.Zone.L); Show(); Poser(e.Zone); Ranger(); }
+        public void Pause(bool v) => _d.Pause(v);
+    }
+    /// <summary>Dessin animé, posé sur le bureau ou montré en petit dans le choix du fond.</summary>
+    public class Decor : Canvas
+    {
         readonly List<ClockController> _c = []; MediaElement _v; bool _pause; readonly Random _r; readonly double L, Ht;
-        public Toile(Ecran e, string style, string video) : base(e, false)
+        public Decor(double l, double h, string style, string video, int graine)
         {
-            _r = new Random(7 + e.Zone.L); L = e.Zone.W / e.Echelle; Ht = e.Zone.H / e.Echelle; var g = new Canvas { ClipToBounds = true, IsHitTestVisible = false }; var t = Theme.Ton; Color M(Color c, double k) => Color.FromRgb((byte)(c.R * k), (byte)(c.G * k), (byte)(c.B * k));
-            g.Background = new LinearGradientBrush(new GradientStopCollection { new(Color.FromRgb(15, 12, 14), 0), new(M(t, .16), .62), new(M(t, .30), 1) }, 90); Content = g; Background = Brushes.Black;
+            _r = new Random(graine); Width = L = l; Height = Ht = h; ClipToBounds = true; IsHitTestVisible = false; var g = this; var t = Theme.Ton; Color M(Color c, double k) => Color.FromRgb((byte)(c.R * k), (byte)(c.G * k), (byte)(c.B * k));
+            g.Background = new LinearGradientBrush(new GradientStopCollection { new(Color.FromRgb(15, 12, 14), 0), new(M(t, .16), .62), new(M(t, .30), 1) }, 90);
             if (style == "video" && File.Exists(video)) { _v = new MediaElement { Source = new Uri(video), LoadedBehavior = MediaState.Manual, UnloadedBehavior = MediaState.Close, IsMuted = true, Volume = 0, Stretch = Stretch.UniformToFill, Width = L, Height = Ht }; _v.MediaEnded += (_, _) => { _v.Position = TimeSpan.Zero; _v.Play(); }; _v.MediaFailed += (_, x) => Dossier.Journal("fond anime : " + x.ErrorException?.Message); g.Children.Add(_v); _v.Play(); }
-            else if (style == "aurore") Aurore(g); else if (style == "etoiles") Etoiles(g); else if (style == "bulles") Bulles_(g); else Vagues(g); Show(); Poser(e.Zone); Ranger();
+            else if (style == "aurore") Aurore(g); else if (style == "etoiles") Etoiles(g); else if (style == "bulles") Bulles_(g); else Vagues(g);
         }
         void Boucle(Animatable o, DependencyProperty p, double a, double b, double s, bool retour, double decalage = 0)
         {

@@ -130,6 +130,8 @@ class Reglages : Panneau
         Choix("Style", [("Flottante", "flottante"), ("Îlots", "ilots"), ("Pleine largeur", "pleine")], c.Style, v => c.Style = v);
         Choix("Position", [("Bas", "0"), ("Haut", "1")], c.Haut ? "1" : "0", v => c.Haut = v == "1");
         Choix("Taille", [("Compacte", "52"), ("Normale", "64"), ("Grande", "76")], c.Taille.ToString(), v => c.Taille = int.Parse(v));
+        Choix("Masquage", [("Jamais", "0"), ("Automatique", "1")], c.Escamote ? "1" : "0", v => c.Escamote = v == "1");
+        if (Atelier.Est("ilot")) Choix("Îlot en jeu", [("Caché", "0"), ("Visible", "1")], c.IlotJeu ? "1" : "0", v => { c.IlotJeu = v == "1"; Ilot.Jeu = c.IlotJeu; }, false);
         Titre("Opacité");
         var g = new DockPanel(); var val = Theme.Texte(c.Opacite.ToString(), 14, Theme.Doux); val.Width = 40; val.TextAlignment = TextAlignment.Right; DockPanel.SetDock(val, Dock.Right); g.Children.Add(val);
         var cu = new Curseur(20, 100, c.Opacite); cu.Change += v => val.Text = v.ToString(); cu.Fini += v => { c.Opacite = v; n.Appliquer(true); }; g.Children.Add(cu); _p.Children.Add(g);

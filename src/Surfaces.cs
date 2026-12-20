@@ -295,7 +295,7 @@ static class ClicBureau
         var d = Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory); var m = new MenuF(); var (pr, coupe) = Coquille.Presse();
         m.Ajouter("Nouveau dossier", "dossier", () => Nommer(Coquille.Creer(d, false))); m.Ajouter("Document texte", "doc", () => Nommer(Coquille.Creer(d, true))); m.Ajouter("Coller", "coller", () => Faire(() => Coquille.Transferer(Porte(), pr, d, coupe)), null, pr.Count > 0); m.Ligne();
         m.Ajouter("Actualiser", "redemarrer", () => { if (Plan.Actif) Plan.Relire(); else Coquille.Sta(() => { Vue().Refresh(); return 0; }); }); m.Ajouter("Ouvrir le dossier Bureau", "bureau", () => Fichiers_(d)); m.Ajouter("Terminal", "terminal", () => MenusSys.Lancer("wt.exe", $"-d \"{d}\"")); m.Ligne();
-        m.Ajouter("Écrans", "filaire", () => MenusSys.Lancer("ms-settings:display")); if (Vivant.Actif) Vivant.Menu(m); m.Ajouter("Personnaliser", "crayon", MenusSys.OuvrirAtelier); m.Ouvrir(pt);
+        m.Ajouter("Écrans", "filaire", () => MenusSys.Lancer("ms-settings:display")); m.Ajouter("Fond d'écran", "image", () => Outils.Lancer("--fonds")); m.Ajouter("Personnaliser", "crayon", MenusSys.OuvrirAtelier); m.Ouvrir(pt);
         static void Nommer(string f) { var t = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(450) }; t.Tick += (_, _) => { t.Stop(); Renommer(f); }; t.Start(); }
     }
     public static void Ouvrir(string x) { if (Directory.Exists(x)) Fichiers_(x); else if (x.StartsWith("::")) MenusSys.Lancer("explorer.exe", "shell:" + x); else Coquille.Ouvrir(IntPtr.Zero, x); }
@@ -303,7 +303,7 @@ static class ClicBureau
     public static void Element(Point pt, List<string> l, Action<MenuF> debut = null)
     {
         var r = new MenuComplet.Reprises { Debut = x => { debut?.Invoke(x); if (!l.All(Path.IsPathRooted)) return; if (l.Count > 1 && Atelier.Est("lots")) x.Ajouter("Renommer en série", "crayon", () => Lots.Ouvrir(l, _ => Plan.Bientot())); Convertir.Menu(x, l, _ => Plan.Bientot()); }, Fini = () => Task.Delay(700).ContinueWith(_ => Application.Current?.Dispatcher.BeginInvoke(Plan.Bientot)), Verbes = { ["open"] = () => l.ForEach(Ouvrir) } }; if (Atelier.Est("proprietes") && l.All(Path.IsPathRooted)) r.Verbes["properties"] = () => Proprietes(l);
-        if (l.All(Path.IsPathRooted)) { r.Verbes["cut"] = () => Coquille.Copier(l, true); r.Verbes["copy"] = () => Coquille.Copier(l, false); r.Verbes["delete"] = () => Faire(() => Coquille.Supprimer(Porte(), l, false)); r.Verbes["copyaspath"] = () => { try { Clipboard.SetText(string.Join("\r\n", l)); } catch { } }; if (l.Count == 1) r.Verbes["rename"] = () => Renommer(l[0]); }
+        if (l.All(Path.IsPathRooted)) { r.Verbes["cut"] = () => Coquille.Copier(l, true); r.Verbes["copy"] = () => Coquille.Copier(l, false); r.Verbes["delete"] = () => Faire(() => Coquille.Supprimer(Porte(), l, false)); r.Verbes["copyaspath"] = () => { try { Clipboard.SetText(string.Join("\r\n", l)); } catch { } }; if (l.Count == 1) { r.Verbes["rename"] = () => Renommer(l[0]); r.Verbes["setdesktopwallpaper"] = () => Papiers.Image(l[0]); } }
         MenuComplet.Ouvrir(pt, l, r, () => Court(pt, l));
     }
     static void Proprietes(List<string> l) { if (!Outils.Proprietes(l)) Coquille.Windows(Porte(), l, 0, 0, "properties"); }

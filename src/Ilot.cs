@@ -16,8 +16,10 @@ class Ilot : Couche
     static Ilot _i; public static void Regler(bool v) { if (v == (_i != null)) return; if (v) _i = new Ilot(); else { _i.Arreter(); _i = null; } }
     /// <summary>Les écrans ont changé.</summary>
     public static void Replacer() => _i?.Place();
+    /// <summary>Visible par-dessus un jeu ou une vidéo en plein écran quand un média joue.</summary>
+    public static bool Jeu = true;
 
-    const double L = 480, Ht = 250; readonly Border _b; readonly Grid _petit = new(), _grand = new() { Opacity = 0, IsHitTestVisible = false }; Ecran _e; RECT _z; readonly DispatcherTimer _t = new() { Interval = TimeSpan.FromMilliseconds(500) }, _sortie = new() { Interval = TimeSpan.FromMilliseconds(260) }; int _tours; bool _sur, _trait, _cache = true, _lit;
+    const double L = 480, Ht = 250; readonly Border _b; readonly Grid _petit = new(), _grand = new() { Opacity = 0, IsHitTestVisible = false }; Ecran _e; RECT _z; readonly DispatcherTimer _t = new() { Interval = TimeSpan.FromMilliseconds(500) }, _sortie = new() { Interval = TimeSpan.FromMilliseconds(260) }; int _tours; bool _sur, _trait, _cache = true, _lit, _jeu, _src; IntPtr _fg; string _fgS;
     Media.Court _m; ImageSource _po; string _titre; List<(string app, bool cam)> _ecoute = []; string _forme = "";
     Ilot() : base(false)
     {
@@ -35,8 +37,9 @@ class Ilot : Couche
     {
         _tours++; try
         {
-            var bande = new RECT { L = _z.L + _z.W / 3, R = _z.R - _z.W / 3, T = _z.T, B = _z.T + 40 }; bool plein = Apps.PleinEcran(_e.Zone, bande); if (plein) { Cacher(true); return; }
-            bool tr = Apps.Devant(bande) != IntPtr.Zero; if (_tours % 4 == 1) _ecoute = Ecoute(); if (_tours % 2 == 1 && !_lit) { _lit = true; try { var m = await Media.Bref(); if (m?.Titre != _titre) { _titre = m?.Titre; _po = m == null ? null : (await Media.Lire())?.Pochette; } _m = m; } finally { _lit = false; } }
+            var bande = new RECT { L = _z.L + _z.W / 3, R = _z.R - _z.W / 3, T = _z.T, B = _z.T + 40 }; bool plein = Apps.PleinEcran(_e.Zone, bande); if (plein && !Jeu) { Traverser(false); Cacher(true); return; } Traverser(plein);
+            bool tr = !plein && Apps.Devant(bande) != IntPtr.Zero; _src = SourceDevant(); if (_tours % 4 == 1) _ecoute = Ecoute(); if (_tours % 2 == 1 && !_lit) { _lit = true; try { var m = await Media.Bref(); if (m?.Titre != _titre) { _titre = m?.Titre; _po = m == null ? null : (await Media.Lire())?.Pochette; } _m = m; } finally { _lit = false; } }
+            if (plein) { _sur = false; if (_m is not { Lecture: true } || _src) { Cacher(true); return; } Poser(_z); }
             bool ch = tr != _trait; _trait = tr; Refaire(ch);
         }
         catch (Exception e) { Dossier.Journal("ilot : " + e.Message); }
@@ -52,6 +55,14 @@ class Ilot : Couche
             }
             catch { }
         return l;
+    }
+    /// <summary>En jeu, les clics traversent l'îlot.</summary>
+    void Traverser(bool v) { if (v == _jeu) return; _jeu = v; long ex = GetLong(H, -20).ToInt64(); SetLong(H, -20, new IntPtr(v ? ex | 0x20L : ex & ~0x20L)); if (v) { _sur = false; _sortie.Stop(); } }
+    /// <summary>Vrai si la fenêtre au premier plan est celle de l'app qui joue le média.</summary>
+    bool SourceDevant()
+    {
+        var s = Media.Source; var f = GetForegroundWindow(); if (string.IsNullOrEmpty(s) || f == IntPtr.Zero) return false; if (f == _fg && s == _fgS) return _src; _fg = f; _fgS = s;
+        GetWindowThreadProcessId(f, out var p); if (p == 0 || p == Environment.ProcessId) return false; var (exe, id) = Processus(p); return exe != null && SonMedia.Trouver(s, [new Audio.Session { Exe = exe, Aumid = AumidFenetre(f) ?? id }]) != null;
     }
     void Cacher(bool v) { if (v == _cache) return; _cache = v; _b.IsHitTestVisible = !v; if (v) { _sur = false; _forme = ""; } Theme.Anime(_b, OpacityProperty, v ? 0 : 1, 180); }
 
@@ -70,7 +81,7 @@ class Ilot : Couche
 
     void Refaire(bool anime)
     {
-        var h = Atelier.Est("horloge") ? Horloge.Etat : null; var cs = h?.Comptes.OrderBy(c => c.Reste0).Take(3).ToList() ?? []; bool chr = h?.Chrono.Depart != null, mus = Musique; if (!mus && cs.Count == 0 && !chr && _ecoute.Count == 0) { Cacher(true); return; } Cacher(false);
+        var h = Atelier.Est("horloge") ? Horloge.Etat : null; var cs = h?.Comptes.OrderBy(c => c.Reste0).Take(3).ToList() ?? []; bool chr = h?.Chrono.Depart != null, mus = Musique; if (_src || !mus && cs.Count == 0 && !chr && _ecoute.Count == 0) { Cacher(true); return; } Cacher(false);
         bool tr = _trait && !_sur; var forme = $"{_sur}|{tr}|{(mus ? _m.Titre + _m.Artiste + _m.Lecture + (_po != null) : "")}|{string.Join(",", cs.Select(c => c.Id + (c.Fin != null)))}|{chr}|{string.Join(",", _ecoute)}";
         if (forme != _forme) { _forme = forme; _temps.Clear(); if (_sur) Grand(mus, cs, chr); else Petit(mus, cs, chr); var c = _sur ? _grand : _petit; c.Measure(new Size(L - 8, Ht)); Forme(tr ? 92 : Math.Max(38, c.DesiredSize.Width + 2), tr ? 7 : Math.Max(38, c.DesiredSize.Height + 2), tr ? 3.5 : _sur ? 26 : 19); Theme.Anime(_petit, OpacityProperty, _sur || tr ? 0 : 1, 140); Theme.Anime(_grand, OpacityProperty, _sur ? 1 : 0, 170); _grand.IsHitTestVisible = _sur; }
         foreach (var (id, t) in _temps) t.Text = id == "chrono" ? Horloge.Temps(h.Chrono.Total) : h.Comptes.FirstOrDefault(c => c.Id == id) is { } c ? Horloge.Temps(c.Reste0, true) : t.Text;

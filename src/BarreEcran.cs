@@ -5,6 +5,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Media.Animation;
 using System.Windows.Media.Imaging;
 using System.Windows.Shapes;
 using static Barre.Natif;
@@ -24,7 +25,7 @@ class BarreEcran : Couche
     TextBlock _cpuT, _gpuT; Border _cpuB, _gpuB; FrameworkElement _gpuBloc;
     readonly Path _reseau = Theme.Icone("filaire"), _son = Theme.Icone("son2");
     readonly Dictionary<string, BoutonApp> _boutons = [];
-    bool _cachee, _appbar;
+    bool _cachee, _appbar, _rentree; readonly TranslateTransform _glisse = new(); public DateTime Quitte;
     int S(double v) => (int)Math.Round(v * E.Echelle);
     double T => N.C.Taille;
     bool Ilots => N.C.Style == "ilots";
@@ -38,14 +39,14 @@ class BarreEcran : Couche
         if (E.Principal) RegisterShellHookWindow(H);
     }
 
-    public int Marge => Pleine ? 0 : 12;
+    public int Marge => Pleine ? 0 : 4;
 
     void Construire()
     {
         double bt = T - 16;
         var grille = new Grid();
         foreach (var w in new[] { new GridLength(1, GridUnitType.Star), GridLength.Auto, new GridLength(1, GridUnitType.Star) }) grille.ColumnDefinitions.Add(new ColumnDefinition { Width = w });
-        var racine = new Grid(); racine.Children.Add(_tout); racine.Children.Add(grille); Content = racine;
+        var racine = new Grid { RenderTransform = _glisse }; racine.Children.Add(_tout); racine.Children.Add(grille); Content = racine;
         (_g.HorizontalAlignment, _c.HorizontalAlignment, _d.HorizontalAlignment) = (HorizontalAlignment.Left, HorizontalAlignment.Center, HorizontalAlignment.Right);
         int col = 0; foreach (var v in new[] { _g, _c, _d }) { Grid.SetColumn(v, col++); grille.Children.Add(v); v.SizeChanged += (_, _) => Verres(); }
 
@@ -117,7 +118,7 @@ class BarreEcran : Couche
         Zone = N.C.Haut ? new RECT { L = z.L + c, R = z.R - c, T = z.T + m, B = z.T + m + h } : new RECT { L = z.L + c, R = z.R - c, T = z.B - m - h, B = z.B - m };
         if (reserver) Reserver(h + m);
         _ajuste.MaxWidth = E.Principal ? Math.Max(300, Zone.W / E.Echelle - 2 * 440) : Zone.W / E.Echelle - 300;
-        if (!_cachee) Show();
+        if (!_cachee && !_rentree) Show();
         Poser(Zone); Verres();
     }
     void Reserver(int epaisseur)
@@ -156,9 +157,18 @@ class BarreEcran : Couche
     {
         if (v == _cachee) return;
         _cachee = v;
-        if (v) Hide(); else { Show(); Poser(Zone); }
+        if (v) Hide(); else if (!_rentree) { _glisse.BeginAnimation(TranslateTransform.YProperty, null); _glisse.Y = 0; Show(); Poser(Zone); }
     }
     public bool Cachee => _cachee;
+    /// <summary>Masquage automatique : la barre glisse hors de l'écran, ou revient.</summary>
+    public void Rentrer(bool v)
+    {
+        if (v == _rentree) return; _rentree = v; Quitte = DateTime.MaxValue; if (_cachee) return; double loin = (Zone.H + S(Marge)) / E.Echelle * (N.C.Haut ? -1 : 1);
+        var a = new DoubleAnimation(v ? loin : 0, TimeSpan.FromMilliseconds(v ? 190 : 160)) { From = v ? 0 : loin, EasingFunction = new CubicEase { EasingMode = v ? EasingMode.EaseIn : EasingMode.EaseOut } };
+        if (v) a.Completed += (_, _) => { if (_rentree) Hide(); }; else { Show(); Poser(Zone); }
+        _glisse.BeginAnimation(TranslateTransform.YProperty, a);
+    }
+    public bool Rentree => _rentree;
 
     public void Apps(List<App1> liste, IntPtr active, HashSet<IntPtr> appels)
     {

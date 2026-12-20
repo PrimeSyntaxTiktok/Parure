@@ -104,6 +104,7 @@ static class Natif
     public static string Classe(IntPtr h) { var s = new StringBuilder(256); GetClassName(h, s, 256); return s.ToString(); }
     public static bool Voilee(IntPtr h) => DwmGetWindowAttribute(h, 14, out int v, 4) == 0 && v != 0;
 
+    [DllImport("user32.dll", EntryPoint = "GetAsyncKeyState")] public static extern short EtatTouche(int v);
     public static string AumidFenetre(IntPtr h)
     {
         var iid = typeof(IPropertyStore).GUID;

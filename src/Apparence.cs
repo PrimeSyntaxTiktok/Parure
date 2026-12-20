@@ -33,6 +33,7 @@ static partial class Apparence
             case "icones": Icones(); break;
             case "sons": Sons(); break;
             case "fond": FondEcran(); break;
+            case "vivant": { var c = Config.Charger(); if (c.Vivant == Papiers.Fixe) { c.Vivant = "vagues"; c.Enregistrer(); } break; } // installer le fond animé, c'est vouloir le voir
             case "verrou": await Verrou(); break;
             default: Poser2(id); break;
         }
@@ -230,13 +231,11 @@ static partial class Apparence
     class Fonds { public int Place { get; set; } public Dictionary<string, string> Images { get; set; } = new(); }
     static string SauveFond => Dossier.Fichier("origine-fond.json");
     static List<string> Moniteurs(IFond d) { d.GetMonitorDevicePathCount(out var n); var l = new List<string>(); for (uint i = 0; i < n; i++) if (d.GetMonitorDevicePathAt(i, out var m) == 0 && !string.IsNullOrEmpty(m)) l.Add(m); return l; }
-    /// <summary>Image choisie par l'utilisateur, sur tous les écrans.</summary>
-    public static void PoserImage(string f) { if (Atelier.Isole) return; var d = (IFond)new FondCom(); d.SetPosition(4); foreach (var m in Moniteurs(d)) d.SetWallpaper(m, f); }
     static void FondEcran()
     {
-        var f = FaireFond(false); if (Atelier.Isole) return; var d = (IFond)new FondCom(); var l = Moniteurs(d);
+        var e = Ecran.Tous().OrderByDescending(x => x.Zone.W).First().Zone; var f = Papiers.Fichier(Path.GetDirectoryName(Ou("fonds", "x")), Math.Max(1920, e.W), Math.Max(1080, e.H)); if (Atelier.Isole) return; var d = (IFond)new FondCom(); var l = Moniteurs(d);
         if (!File.Exists(SauveFond)) { var o = new Fonds(); d.GetPosition(out var p); o.Place = p; foreach (var m in l) if (d.GetWallpaper(m, out var i) == 0) o.Images[m] = i; File.WriteAllText(SauveFond, JsonSerializer.Serialize(o)); }
-        d.SetPosition(4); foreach (var m in l) d.SetWallpaper(m, f);
+        d.SetPosition(4); foreach (var m in l) d.SetWallpaper(m, f); foreach (var v in Directory.GetFiles(Path.GetDirectoryName(Ou("fonds", "x")), "bureau-*.png")) if (v != f) try { File.Delete(v); } catch { }
     }
     static void FondOrigine()
     {

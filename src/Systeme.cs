@@ -41,9 +41,12 @@ public class Config
     public List<string> Demarrer { get; set; }
     public List<string> Jeux { get; set; }
     public bool MajAuto { get; set; } = true;
+    public bool Escamote { get; set; } = true;
+    public bool IlotJeu { get; set; } = true;
     public List<string> Coins { get; set; } = ["bureaux", "", "", "bureau"];
     public string Vivant { get; set; } = "vagues";
     public string VivantVideo { get; set; }
+    public string Papier { get; set; } // fond fixe : theme ou image de l'utilisateur
     public int NuitDe { get; set; } = 21;
     public int NuitA { get; set; } = 7;
     public int NuitForce { get; set; } = 40;

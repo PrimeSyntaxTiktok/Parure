@@ -61,7 +61,7 @@ static partial class Audio
     }, []);
     public static void Choisir(string id) => Essai(() => { var p = (IPol)new Politique(); for (int r = 0; r < 3; r++) p.SetDefaultEndpoint(id, r); return 0; }, 0);
 
-    public class Session { public string Exe; public int Niveau; public bool Muet; internal List<object> Vols = []; public void Regler(int n) => Essai(() => { foreach (ISimple v in Vols) { v.Set(n / 100f, IntPtr.Zero); v.SetMute(n == 0, IntPtr.Zero); } return 0; }, 0); }
+    public class Session { public string Exe, Aumid; public int Niveau; public bool Muet, Joue; internal List<object> Vols = []; public void Couper(bool m) => Essai(() => { foreach (ISimple v in Vols) v.SetMute(m, IntPtr.Zero); return 0; }, 0); public void Regler(int n) => Essai(() => { foreach (ISimple v in Vols) { v.Set(n / 100f, IntPtr.Zero); v.SetMute(n == 0, IntPtr.Zero); } return 0; }, 0); }
     /// <summary>Apps qui ont une sortie son ouverte, regroupées par exe.</summary>
     public static List<Session> Sessions() => Essai(() =>
     {
@@ -73,14 +73,31 @@ static partial class Audio
             {
                 e.GetSession(i, out var o); var c = (ICtl)o; c.GetState(out var etat);
                 if (etat == 2 || c.IsSystem() == 0 || c.GetProcessId(out var pid) < 0 || pid == 0) continue;
-                if (Natif.Processus(pid).exe is not { } exe) continue;
+                var (exe, aumid) = Natif.Processus(pid); if (exe == null) continue;
                 var v = (ISimple)o; v.Get(out var niv); v.GetMute(out var m); var k = exe.ToLowerInvariant();
-                if (!l.TryGetValue(k, out var s)) l[k] = s = new Session { Exe = exe, Niveau = (int)Math.Round(niv * 100), Muet = m };
+                if (!l.TryGetValue(k, out var s)) l[k] = s = new Session { Exe = exe, Aumid = aumid, Niveau = (int)Math.Round(niv * 100), Muet = m };
+                if (etat == 1 && !s.Joue) (s.Joue, s.Niveau, s.Muet) = (true, (int)Math.Round(niv * 100), m); // le niveau de la sortie qui joue
                 s.Vols.Add(o);
             }
         }
         return l.Values.OrderBy(s => System.IO.Path.GetFileName(s.Exe)).ToList();
     }, []);
+}
+
+/// <summary>Retrouve le son de l'app qui lit le média.</summary>
+static class SonMedia
+{
+    static string Lettres(string s) => new([.. (s ?? "").ToLowerInvariant().Where(char.IsLetterOrDigit)]);
+    public static Audio.Session Trouver(string source, List<Audio.Session> l)
+    {
+        if (string.IsNullOrEmpty(source) || l.Count == 0) return null; string Nom(Audio.Session s) => Lettres(System.IO.Path.GetFileNameWithoutExtension(s.Exe)); Audio.Session Un(Func<Audio.Session, bool> f) => l.Where(f).OrderByDescending(s => s.Joue).ThenByDescending(s => Nom(s).Length).FirstOrDefault();
+        var k = Lettres(source.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) ? System.IO.Path.GetFileNameWithoutExtension(source) : source); bool mozilla = source.Length == 16 && source.All(Uri.IsHexDigit); // Firefox et ses proches s'annoncent par un numero
+        if (Un(s => s.Aumid != null && s.Aumid.Equals(source, StringComparison.OrdinalIgnoreCase)) is { } a) return a; if (mozilla && Un(s => Nom(s) is "firefox" or "zen" or "librewolf" or "waterfox" or "floorp") is { } m) return m;
+        if (source.StartsWith("PrimeSyntax.") && Un(s => s.Exe.Equals(Environment.ProcessPath, StringComparison.OrdinalIgnoreCase)) is { } p) return p;
+        if (Un(s => Nom(s) is { Length: > 2 } n && (k.Contains(n) || k.Length > 2 && n.Contains(k))) is { } e) return e; var j = l.Where(s => s.Joue).ToList(); return j.Count == 1 ? j[0] : null;
+    }
+    /// <summary>Son du média en cours, ou null si l'app n'a pas de sortie ouverte.</summary>
+    internal static string Force; public static Task<Audio.Session> Lire() { var s = Force ?? Media.Source; return s == null ? Task.FromResult<Audio.Session>(null) : Task.Run(() => Trouver(s, Audio.Sessions())); }
 }
 
 /// <summary>Relevés processeur, carte graphique, mémoire et réseau.</summary>
@@ -121,6 +138,7 @@ static class Media
     static GlobalSystemMediaTransportControlsSessionManager _m;
     public record Info(string Titre, string Artiste, bool Lecture, BitmapSource Pochette);
     static GlobalSystemMediaTransportControlsSession S => _m?.GetCurrentSession();
+    public static string Source { get { try { return S?.SourceAppUserModelId; } catch { return null; } } }
     public static async Task<Info> Lire()
     {
         try

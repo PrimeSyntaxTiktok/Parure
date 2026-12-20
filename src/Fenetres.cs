@@ -147,7 +147,7 @@ static class Apps
             var c = Classe(h);
             if (c is "Progman" or "WorkerW") return false; // le bureau : rien devant
             if (_ignorer.Contains(c)) return true;
-            bool cadre = (GetLong(h, -16).ToInt64() & 0xC00000) == 0xC00000 && IsZoomed(h);
+            bool cadre = IsZoomed(h) && ((GetLong(h, -16).ToInt64() & 0xC00000) == 0xC00000 || (GetLong(h, -16).ToInt64() & 0x40000) != 0);
             plein = r.Contient(ecran) && !cadre;
             return false;
         }, IntPtr.Zero);

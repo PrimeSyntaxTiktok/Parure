@@ -63,7 +63,7 @@ static class Outils
     public static int Principal(string[] a)
     {
         var app = new Application { ShutdownMode = ShutdownMode.OnLastWindowClose }; SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext(app.Dispatcher)); app.DispatcherUnhandledException += (_, e) => { Dossier.Journal(a[0] + " : " + e.Exception); e.Handled = true; }; Theme.Choisir(Config.Charger().Couleur); Coquille.MenusSombres();
-        string f = a.Length > 1 ? a[1] : null; Window w = a[0] switch { "--parametres" => new Parametres(f), "--image" => new VueImage(f), "--notes" => new Notes(f), "--calc" => new Calc(), "--lecteur" => new Lecteur(f), "--proprietes" => new Proprietes(a[1..]), "--horloge" => new Reveil(f), "--archive" => new VueArchive(f), "--pdf" => new VuePdf(f), "--dessin" => new VueDessin(f), "--magneto" => new Magneto(f), "--polices" => new VuePolices(f), "--caracteres" => new Caracteres(), "--pc" => new MonPc(), _ => null };
+        string f = a.Length > 1 ? a[1] : null; Window w = a[0] switch { "--parametres" => new Parametres(f), "--image" => new VueImage(f), "--notes" => new Notes(f), "--calc" => new Calc(), "--lecteur" => new Lecteur(f), "--proprietes" => new Proprietes(a[1..]), "--horloge" => new Reveil(f), "--archive" => new VueArchive(f), "--pdf" => new VuePdf(f), "--dessin" => new VueDessin(f), "--magneto" => new Magneto(f), "--polices" => new VuePolices(f), "--caracteres" => new Caracteres(), "--pc" => new MonPc(), "--fonds" => new VueFonds(), _ => null };
         if (w == null) return 1; w.Loaded += (_, _) => { PremierPlan(new WindowInteropHelper(w).Handle); w.Activate(); }; return app.Run(w);
     }
 }

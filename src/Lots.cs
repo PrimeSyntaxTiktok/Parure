@@ -77,7 +77,7 @@ static class Convertir
         else if (A(Vi)) m.Sous("Convertir", "video", null, x => { x.Ajouter("En MP3 (son seul)", null, () => Media(l, 0, fini)); x.Ligne(); foreach (var t in new[] { 1080, 720, 480 }) x.Ajouter($"En MP4 {t}p", null, () => Media(l, t, fini)); return Task.CompletedTask; });
         else if (A(So)) m.Sous("Convertir", "note", null, x => { x.Ajouter("En MP3", null, () => Media(l, 0, fini)); x.Ajouter("En M4A", null, () => Media(l, 1, fini)); x.Ajouter("En WAV", null, () => Media(l, 2, fini)); return Task.CompletedTask; });
     }
-    static BitmapSource Lire(string f)
+    internal static BitmapSource Lire(string f)
     {
         using var st = new FileStream(f, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete); var c = BitmapDecoder.Create(st, BitmapCreateOptions.PreservePixelFormat, BitmapCacheOption.OnLoad).Frames[0]; int o = 1; try { if ((c.Metadata as BitmapMetadata)?.GetQuery("System.Photo.Orientation") is ushort q) o = q; } catch { } BitmapSource s = c; double a = o switch { 3 => 180, 6 => 90, 8 => 270, _ => 0 }; if (a != 0) s = new TransformedBitmap(s, new RotateTransform(a)); s = BitmapFrame.Create(s); s.Freeze(); return s;
     }
