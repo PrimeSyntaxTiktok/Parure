@@ -24,7 +24,20 @@ static class Papiers
     public static List<string> Images() => new DirectoryInfo(Perso).GetFiles().Where(f => Ext.Contains(f.Extension.ToLowerInvariant())).OrderByDescending(f => f.CreationTimeUtc).Select(f => f.Name).ToList();
     public static readonly HashSet<string> Ext = [".jpg", ".jpeg", ".png", ".bmp", ".webp", ".gif", ".tif", ".tiff", ".heic", ".jfif", ".avif"];
     /// <summary>Fond choisi : identifiant d'un thème ou nom d'une image de l'utilisateur.</summary>
-    public static string Choisi { get { var p = Config.Charger().Papier; return p != null && (Themes.Any(t => t.id == p) || EstImage(p) && File.Exists(Path.Combine(Perso, p))) ? p : "rubans"; } }
+    public static string Choisi => Valide(Config.Charger().Papier) ?? "rubans";
+    static string Valide(string p) => p != null && (Themes.Any(t => t.id == p) || EstImage(p) && File.Exists(Path.Combine(Perso, p))) ? p : null;
+    /// <summary>Choix commun à tous les écrans : "a:" fond animé, "t:" thème, "i:" image.</summary>
+    public static string Commun(Config c) { var p = Valide(c.Papier) ?? "rubans"; return Atelier.Est("vivant") && c.Vivant != Fixe ? "a:" + c.Vivant : (EstImage(p) ? "i:" : "t:") + p; }
+    /// <summary>Choix d'un écran (clé de Fond.Moniteurs), ou le choix commun.</summary>
+    public static string Pour(string ecran, Config c = null) { c ??= Config.Charger(); return ecran != null && c.FondEcrans.TryGetValue(ecran, out var v) && Possible(v, c) ? v : Commun(c); }
+    static bool Possible(string v, Config c) => v.Length > 2 && v[1] == ':' && v[0] switch { 'a' => Atelier.Est("vivant") && (v != "a:video" || File.Exists(c.VivantVideo)), 't' or 'i' => Valide(v[2..]) != null, _ => false };
+    /// <summary>Pose un choix sur un écran, ou sur tous (ecran = null, les choix propres sont oubliés).</summary>
+    public static async Task Choisir(string choix, string ecran)
+    {
+        var c = Config.Charger(); if (ecran == null) { c.FondEcrans.Clear(); if (choix[0] == 'a') c.Vivant = choix[2..]; else { c.Papier = choix[2..]; c.Vivant = Fixe; } } else c.FondEcrans[ecran] = choix; c.Enregistrer();
+        if (Fond.Moniteurs().Any(m => Pour(m.cle, c)[0] != 'a')) { if (Atelier.Est("fond")) await Coquille.Sta(() => { Apparence.Poser("fond").GetAwaiter().GetResult(); return 0; }); else await Atelier.Installer("fond"); }
+        Atelier.Prevenir();
+    }
     static bool EstImage(string p) => p.Contains('.') && Path.GetFileName(p) == p;
 
     /// <summary>Garde une copie de l'image, pour que le fond reste même si l'original est déplacé.</summary>
@@ -35,16 +48,13 @@ static class Papiers
         var s = Convertir.Lire(f); if (telle) { File.Copy(f, d); File.SetAttributes(d, FileAttributes.Normal); File.SetCreationTimeUtc(d, DateTime.UtcNow); } else { var e = new PngBitmapEncoder(); e.Frames.Add(BitmapFrame.Create(s)); using var o = File.Create(d); e.Save(o); } return Path.GetFileName(d);
     }
     /// <summary>Pose un fond fixe sur tous les écrans ; le fond animé s'arrête.</summary>
-    public static async Task Mettre(string p)
-    {
-        var c = Config.Charger(); c.Papier = p; c.Vivant = Fixe; c.Enregistrer(); if (Atelier.Est("fond")) await Coquille.Sta(() => { Apparence.Poser("fond").GetAwaiter().GetResult(); return 0; }); else await Atelier.Installer("fond"); Atelier.Prevenir();
-    }
+    public static Task Mettre(string p) => Choisir((EstImage(p) ? "i:" : "t:") + p, null);
     public static async void Image(string f) { try { await Mettre(await Coquille.Sta(() => Ajouter(f))); } catch (Exception e) { Dossier.Journal("fond d'ecran : " + e.Message); } }
 
     /// <summary>Fichier à donner à Windows, dessiné à la taille du plus grand écran.</summary>
-    public static string Fichier(string dossier, int W, int H)
+    public static string Fichier(string dossier, int W, int H, string p = null)
     {
-        var p = Choisi; if (EstImage(p)) return Path.Combine(Perso, p); var t = Theme.Ton; var suit = Themes.First(x => x.id == p).suit;
+        p = Valide(p) ?? Choisi; if (EstImage(p)) return Path.Combine(Perso, p); var t = Theme.Ton; var suit = Themes.First(x => x.id == p).suit;
         // Windows garde en memoire un fichier deja charge : chaque couleur a le sien
         var f = Path.Combine(dossier, $"bureau-{p}-{W}x{H}{(suit ? $"-{t.R:x2}{t.G:x2}{t.B:x2}" : "")}.png"); if (File.Exists(f)) return f;
         var e = new PngBitmapEncoder(); e.Frames.Add(BitmapFrame.Create(Dessiner(p, W, H))); using (var o = File.Create(f + ".tmp")) e.Save(o); File.Move(f + ".tmp", f, true); return f;
@@ -232,14 +242,40 @@ static class Papiers
 /// <summary>Choix du fond d'écran : images, thèmes et fonds animés.</summary>
 class VueFonds : Appli
 {
-    const double L = 232, Ht = 131; readonly StackPanel _p = new() { Margin = new Thickness(24, 0, 12, 22) }; readonly Dictionary<string, Carreau> _c = []; WrapPanel _images, _animes; string _actif, _veut; bool _pose; static readonly Dictionary<string, BitmapSource> _vues = [];
+    const double L = 232, Ht = 131; readonly StackPanel _p = new() { Margin = new Thickness(24, 0, 12, 22) }; readonly Dictionary<string, Carreau> _c = []; WrapPanel _images, _animes; string _actif, _ecran; (string choix, string ecran)? _veut; bool _pose; StackPanel _ecr; static readonly Dictionary<string, BitmapSource> _vues = [];
     public VueFonds() : base("Fond d'écran", 1048, 800)
     {
         Titrer("Fond d'écran"); MinWidth = 560; MinHeight = 420; Corps.Margin = new Thickness(0); Corps.Children.Add(Defilant(_p)); AllowDrop = true; Drop += (_, e) => { if (e.Data.GetData(DataFormats.FileDrop) is string[] l) Ajouter(l); };
         _images = Rangee("Mes images"); var th = Rangee("Thèmes"); foreach (var (id, nom, suit) in Papiers.Themes) { var i = id; var c = Poser(th, "t:" + i, nom, () => Mettre("t:" + i)); Peindre(c, i + (suit ? Theme.Ton.ToString() : ""), () => Papiers.Dessiner(i, 464, 262)); }
-        if (Atelier.Est("vivant")) { _animes = Rangee("Animés"); Animes(); } Images(); _actif = Actuel(); Marquer();
+        if (Atelier.Est("vivant")) { _animes = Rangee("Animés"); Animes(); } Images(); Ecrans(); _actif = Actuel(); Marquer();
     }
-    static string Actuel() { var c = Config.Charger(); return Atelier.Est("vivant") && c.Vivant != Papiers.Fixe ? "a:" + c.Vivant : Atelier.Est("fond") ? (Papiers.Choisi.Contains('.') ? "i:" : "t:") + Papiers.Choisi : null; }
+    string Actuel() { var c = Config.Charger(); return (Atelier.Est("fond") || Atelier.Est("vivant") && c.Vivant != Papiers.Fixe) && (_ecran != null || c.FondEcrans.Count == 0) ? Papiers.Pour(_ecran, c) : null; }
+
+    /// <summary>Les écrans, à leur place : le fond choisi s'applique à celui qui est sélectionné, ou à tous.</summary>
+    void Ecrans()
+    {
+        var ms = Fond.Moniteurs().OrderBy(m => m.r.L).ThenBy(m => m.r.T).ToList(); if (ms.Count < 2) return; if (_ecr == null) { _ecr = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(6, 4, 0, 14) }; _p.Children.Insert(0, _ecr); }
+        _ecr.Children.Clear(); int x0 = ms.Min(m => m.r.L), y0 = ms.Min(m => m.r.T), x1 = ms.Max(m => m.r.R), y1 = ms.Max(m => m.r.B); double k = 74.0 / ms.Max(m => m.r.H), g = 8; var cv = new Canvas { Width = (x1 - x0) * k + g * (ms.Count - 1), Height = (y1 - y0) * k + 26 }; var c = Config.Charger();
+        string[] noms = ms.Count == 2 ? ["Gauche", "Droite"] : ms.Count == 3 ? ["Gauche", "Milieu", "Droite"] : [.. ms.Select((_, i) => "Écran " + (i + 1))];
+        for (int i = 0; i < ms.Count; i++)
+        {
+            var (cle, r) = ms[i]; double w = r.W * k, h = r.H * k; bool on = _ecran == null || _ecran == cle; var b = new Border { Width = w, Height = h, CornerRadius = new CornerRadius(8), Background = Theme.Plein, ClipToBounds = true, Clip = new RectangleGeometry(new Rect(0, 0, w, h), 8, 8) };
+            var t = new Border { CornerRadius = new CornerRadius(11), BorderThickness = new Thickness(2), Padding = new Thickness(2), BorderBrush = on ? Theme.Accent : Theme.Rien, Child = b, Cursor = Cursors.Hand, Background = Theme.Rien };
+            Mini(b, Papiers.Pour(cle, c), w, h); var n = Theme.Texte(noms[i], 12.5, on ? Theme.Encre : Theme.Doux); n.Width = w + 8; n.TextAlignment = TextAlignment.Center;
+            var p = new StackPanel { Children = { t, n } }; Canvas.SetLeft(p, (r.L - x0) * k + g * i - 4); Canvas.SetTop(p, (r.T - y0) * k); cv.Children.Add(p);
+            t.MouseEnter += (_, _) => { if (!on) t.BorderBrush = Theme.Trait; }; t.MouseLeave += (_, _) => { if (!on) t.BorderBrush = Theme.Rien; }; t.MouseLeftButtonUp += (_, _) => Viser(_ecran == cle ? null : cle);
+        }
+        var tx = Theme.Texte("Tous les écrans", 13.5, _ecran == null ? Theme.Encre : Theme.Doux); tx.Margin = new Thickness(16, 0, 16, 1); var tous = new Touche(tx, 11) { Height = 36, Margin = new Thickness(22, 0, 0, 26), VerticalAlignment = VerticalAlignment.Center, Repos = _ecran == null ? Theme.Survol : Theme.Rien }; tous.Peindre(); tous.Clic += () => Viser(null);
+        _ecr.Children.Add(cv); _ecr.Children.Add(tous);
+    }
+    void Viser(string e) { _ecran = e; _actif = Actuel(); Marquer(); Ecrans(); }
+    static async void Mini(Border b, string v, double w, double h)
+    {
+        if (v[0] == 'a') { var d = new Vivant.Decor(1920, 1080, v[2..], v == "a:video" ? Config.Charger().VivantVideo : null, 7); d.Pause(true); b.Child = new Viewbox { Child = d, Stretch = Stretch.UniformToFill }; return; }
+        var cle = "m" + v + (v[0] == 't' && Papiers.Themes.First(x => x.id == v[2..]).suit ? Theme.Ton.ToString() : "");
+        if (!_vues.TryGetValue(cle, out var bm)) try { _vues[cle] = bm = await Coquille.Sta(() => v[0] == 't' ? Papiers.Dessiner(v[2..], 320, 180) : Papiers.Vue(Path.Combine(Papiers.Perso, v[2..]), 320, 180)); } catch (Exception e) { Dossier.Journal("fond : " + e.Message); return; }
+        b.Background = new ImageBrush(bm) { Stretch = Stretch.UniformToFill };
+    }
     WrapPanel Rangee(string titre) { var t = Theme.Texte(titre, 16, null, true); t.Margin = new Thickness(6, _p.Children.Count == 0 ? 4 : 22, 0, 10); var w = new WrapPanel(); _p.Children.Add(t); _p.Children.Add(w); return w; }
     Carreau Poser(WrapPanel w, string cle, string nom, Action a) { var c = new Carreau(nom, L, Ht); c.Clic += a; w.Children.Add(c); if (cle != null) _c[cle] = c; return c; }
     static async void Peindre(Carreau c, string cle, Func<BitmapSource> f) { if (!_vues.TryGetValue(cle, out var b)) try { _vues[cle] = b = await Coquille.Sta(f); } catch (Exception e) { Dossier.Journal("fond : " + e.Message); return; } c.Fond = b; }
@@ -267,7 +303,7 @@ class VueFonds : Appli
     /// <summary>Le dernier choix gagne quand on clique plus vite que le dessin.</summary>
     async void Mettre(string cle)
     {
-        _veut = _actif = cle; Marquer(); if (_pose) return; _pose = true; try { while (_veut is { } v) { _veut = null; if (v[0] == 'a') Vivant.Choisir(v[2..]); else await Papiers.Mettre(v[2..]); } } catch (Exception e) { Dossier.Journal("fond d'ecran : " + e); } finally { _pose = false; }
+        _actif = cle; _veut = (cle, _ecran); Marquer(); if (_pose) return; _pose = true; try { while (_veut is { } v) { _veut = null; await Papiers.Choisir(v.choix, v.ecran); Ecrans(); } } catch (Exception e) { Dossier.Journal("fond d'ecran : " + e); } finally { _pose = false; }
     }
 
     /// <summary>Un fond à choisir.</summary>

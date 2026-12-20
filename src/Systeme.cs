@@ -47,6 +47,7 @@ public class Config
     public string Vivant { get; set; } = "vagues";
     public string VivantVideo { get; set; }
     public string Papier { get; set; } // fond fixe : theme ou image de l'utilisateur
+    public Dictionary<string, string> FondEcrans { get; set; } = new(); // choix propre a un ecran ("t:", "i:", "a:")
     public int NuitDe { get; set; } = 21;
     public int NuitA { get; set; } = 7;
     public int NuitForce { get; set; } = 40;
@@ -189,6 +190,18 @@ static class Fond
         [PreserveSig] int GetMonitorDevicePathCount(out uint n);
         [PreserveSig] int GetMonitorRECT([MarshalAs(UnmanagedType.LPWStr)] string m, out RECT r);
     }
+
+    internal static List<(string cle, RECT r)> Faux; // essais
+    /// <summary>Écrans connus de Windows pour le fond : chemin du moniteur et rectangle.</summary>
+    public static List<(string cle, RECT r)> Moniteurs()
+    {
+        if (Faux != null) return Faux; if (Flottant.Fige is { } fi) return [("fige", fi.Zone)]; var l = new List<(string, RECT)>();
+        try { var d = (IDesktopWallpaper)new Bureau(); d.GetMonitorDevicePathCount(out var n); for (uint i = 0; i < n; i++) if (d.GetMonitorDevicePathAt(i, out var m) == 0 && d.GetMonitorRECT(m, out var r) == 0 && r.W > 0) l.Add((m, r)); Marshal.ReleaseComObject(d); }
+        catch (Exception e) { Dossier.Journal("ecrans du fond : " + e.Message); }
+        return l;
+    }
+    /// <summary>Clé de l'écran qui occupe cette zone.</summary>
+    public static string Cle(RECT z) => Moniteurs().FirstOrDefault(m => m.r.L == z.L && m.r.T == z.T).cle;
 
     public static string Fichier(RECT ecran)
     {

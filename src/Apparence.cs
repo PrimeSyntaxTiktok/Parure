@@ -226,16 +226,18 @@ static partial class Apparence
     interface IFond
     {
         void SetWallpaper([MarshalAs(UnmanagedType.LPWStr)] string m, [MarshalAs(UnmanagedType.LPWStr)] string f); [PreserveSig] int GetWallpaper([MarshalAs(UnmanagedType.LPWStr)] string m, [MarshalAs(UnmanagedType.LPWStr)] out string f);
-        [PreserveSig] int GetMonitorDevicePathAt(uint i, [MarshalAs(UnmanagedType.LPWStr)] out string m); [PreserveSig] int GetMonitorDevicePathCount(out uint n); void e(); void f(); void g(); void SetPosition(int p); void GetPosition(out int p);
+        [PreserveSig] int GetMonitorDevicePathAt(uint i, [MarshalAs(UnmanagedType.LPWStr)] out string m); [PreserveSig] int GetMonitorDevicePathCount(out uint n); [PreserveSig] int GetMonitorRECT([MarshalAs(UnmanagedType.LPWStr)] string m, out RECT r); void f(); void g(); void SetPosition(int p); void GetPosition(out int p);
     }
     class Fonds { public int Place { get; set; } public Dictionary<string, string> Images { get; set; } = new(); }
     static string SauveFond => Dossier.Fichier("origine-fond.json");
     static List<string> Moniteurs(IFond d) { d.GetMonitorDevicePathCount(out var n); var l = new List<string>(); for (uint i = 0; i < n; i++) if (d.GetMonitorDevicePathAt(i, out var m) == 0 && !string.IsNullOrEmpty(m)) l.Add(m); return l; }
     static void FondEcran()
     {
-        var e = Ecran.Tous().OrderByDescending(x => x.Zone.W).First().Zone; var f = Papiers.Fichier(Path.GetDirectoryName(Ou("fonds", "x")), Math.Max(1920, e.W), Math.Max(1080, e.H)); if (Atelier.Isole) return; var d = (IFond)new FondCom(); var l = Moniteurs(d);
+        var dir = Path.GetDirectoryName(Ou("fonds", "x")); var c = Config.Charger(); var poser = new List<(string m, string f)>();
+        foreach (var (m, r) in Fond.Moniteurs()) { var v = Papiers.Pour(m, c); poser.Add((m, Papiers.Fichier(dir, Math.Max(1280, r.W), Math.Max(720, r.H), v[0] == 'a' ? null : v[2..]))); } // sous un fond anime : le fond fixe commun
+        if (Atelier.Isole) return; var d = (IFond)new FondCom(); var l = Moniteurs(d);
         if (!File.Exists(SauveFond)) { var o = new Fonds(); d.GetPosition(out var p); o.Place = p; foreach (var m in l) if (d.GetWallpaper(m, out var i) == 0) o.Images[m] = i; File.WriteAllText(SauveFond, JsonSerializer.Serialize(o)); }
-        d.SetPosition(4); foreach (var m in l) d.SetWallpaper(m, f); foreach (var v in Directory.GetFiles(Path.GetDirectoryName(Ou("fonds", "x")), "bureau-*.png")) if (v != f) try { File.Delete(v); } catch { }
+        d.SetPosition(4); foreach (var (m, f) in poser) if (l.Contains(m)) d.SetWallpaper(m, f); foreach (var v in Directory.GetFiles(dir, "bureau-*.png")) if (!poser.Any(p => p.f == v)) try { File.Delete(v); } catch { }
     }
     static void FondOrigine()
     {

@@ -17,11 +17,14 @@ static class Vivant
     static readonly List<Toile> _l = []; static DispatcherTimer _t; static string _cle;
     public static bool Actif => _l.Count > 0;
     /// <summary>Suit le bureau de Parure : sans lui, ses icônes seraient cachées.</summary>
-    public static void Regler() { bool v = Plan.Pret && Atelier.Est("vivant") && Config.Charger().Vivant != Papiers.Fixe; if (!v) { if (Actif) Arreter(); return; } if (Actif) { if (Cle() == _cle) return; Arreter(); } Demarrer(); }
-    static string Cle() { var c = Config.Charger(); return $"{c.Vivant}|{c.VivantVideo}|{Theme.Ton}"; }
+    static IEnumerable<Ecran> Lieux() => Flottant.Fige is { } f ? [f] : Ecran.Tous();
+    /// <summary>Écrans qui ont un fond animé, et lequel.</summary>
+    static List<(Ecran e, string style)> Animes() { var c = Config.Charger(); var l = new List<(Ecran, string)>(); foreach (var e in Lieux()) { var v = Papiers.Pour(Fond.Cle(e.Zone) ?? (Flottant.Fige != null ? "fige" : null), c); if (v[0] == 'a') l.Add((e, v[2..])); } return l; }
+    public static void Regler() { bool v = Plan.Pret && Atelier.Est("vivant") && Animes().Count > 0; if (!v) { if (Actif) Arreter(); return; } if (Actif) { if (Cle() == _cle) return; Arreter(); } Demarrer(); }
+    static string Cle() { var c = Config.Charger(); return $"{c.VivantVideo}|{Theme.Ton}|{string.Join(",", Animes().Select(a => a.e.Zone + a.style))}"; }
     static void Demarrer()
     {
-        var c = Config.Charger(); _cle = Cle(); foreach (var e in Flottant.Fige is { } f ? [f] : Ecran.Tous()) _l.Add(new Toile(e, c.Vivant, c.VivantVideo)); _t = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) }; _t.Tick += (_, _) => { foreach (var t in _l) t.Pause(Veille.Active || Apps.Couvert(t.E)); }; _t.Start();
+        var c = Config.Charger(); _cle = Cle(); foreach (var (e, s) in Animes()) _l.Add(new Toile(e, s, c.VivantVideo)); _t = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) }; _t.Tick += (_, _) => { foreach (var t in _l) t.Pause(Veille.Active || Apps.Couvert(t.E)); }; _t.Start();
     }
     public static void Arreter() { _t?.Stop(); foreach (var t in _l) t.Close(); _l.Clear(); }
     public static void Ranger() { foreach (var t in _l) t.Ranger(); }
@@ -32,7 +35,7 @@ static class Vivant
     public static bool Posee(IntPtr f) { if (_l.Count == 0) return false; var h = _l[0].H; while ((h = Natif.GetWindow(h, 3)) != IntPtr.Zero && Plan.Mienne(h)) if (h == f) return true; return false; }
     /// <summary>Vrai s'il n'y a que des toiles entre celle-ci et le bureau.</summary>
     public static bool AuFond(IntPtr h) { while ((h = Natif.GetWindow(h, 2)) != IntPtr.Zero) if (!Mienne(h)) return !IsWindowVisible(h) || Classe(h) is "Progman" or "WorkerW"; return true; }
-    public static void Choisir(string style, string video = null) { var c = Config.Charger(); c.Vivant = style; if (video != null) c.VivantVideo = video; c.Enregistrer(); Atelier.Prevenir(); }
+    public static void Choisir(string style, string video = null) { var c = Config.Charger(); c.Vivant = style; c.FondEcrans.Clear(); if (video != null) c.VivantVideo = video; c.Enregistrer(); Atelier.Prevenir(); }
 
     public class Toile : Collee
     {
