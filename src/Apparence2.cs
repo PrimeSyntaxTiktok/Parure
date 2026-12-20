@@ -24,6 +24,7 @@ static partial class Apparence
             case "types": Types(); break;
             case "terminal": Terminal(); break;
             case "ancrage": foreach (var n in new[] { "EnableSnapBar", "EnableSnapAssistFlyout" }) Sauve.Poser(id, @"Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced", n, 0); break;
+            case "cles": Sauve.Poser(id, @"Software\Microsoft\Windows\CurrentVersion\Explorer\AutoplayHandlers", "DisableAutoplay", 1); break;
             case "capture": Sauve.Poser(id, @"Control Panel\Keyboard", "PrintScreenKeyForSnippingEnabled", 0); break;
         }
     }
@@ -34,7 +35,7 @@ static partial class Apparence
             case "police": Sauve.Rendre(id); if (!Atelier.Isole) { foreach (var f in Polices()) while (RemoveFontResourceExW(f, 0, IntPtr.Zero)) { } Mesures(); } break;
             case "types": Sauve.Rendre(id); if (!Atelier.Isole) SHChangeNotify(0x08000000, 0, IntPtr.Zero, IntPtr.Zero); break;
             case "terminal": Sauve.Rendre(id); TerminalOrigine(); break;
-            case "ancrage" or "capture": Sauve.Rendre(id); break;
+            case "ancrage" or "capture" or "cles": Sauve.Rendre(id); break;
         }
     }
 

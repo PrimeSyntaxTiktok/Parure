@@ -154,6 +154,15 @@ static class Apps
         return plein;
     }
 
+    static bool Simple(IntPtr h, out RECT r)
+    {
+        r = default; if (!IsWindowVisible(h) || IsIconic(h) || (GetLong(h, -20).ToInt64() & (0x80 | 0x20 | 0x08000000)) != 0 || !GetWindowRect(h, out r)) return false; GetWindowThreadProcessId(h, out var pid); return pid != _moi && !Voilee(h) && !_ignorer.Contains(Classe(h));
+    }
+    /// <summary>Première fenêtre posée sur cette zone, ou zéro.</summary>
+    public static IntPtr Devant(RECT z) { IntPtr t = IntPtr.Zero; EnumWindows((h, _) => { if (Classe(h) is "Progman") return false; if (!Simple(h, out var r) || !r.Touche(z)) return true; t = h; return false; }, IntPtr.Zero); return t; }
+    /// <summary>Vrai si une fenêtre cache presque tout l'écran.</summary>
+    public static bool Couvert(Ecran e) { bool c = false; EnumWindows((h, _) => { if (!Simple(h, out var r)) return true; long l = Math.Max(0, Math.Min(r.R, e.Zone.R) - Math.Max(r.L, e.Zone.L)), t = Math.Max(0, Math.Min(r.B, e.Zone.B) - Math.Max(r.T, e.Zone.T)); if (l * t < (long)e.Zone.W * e.Zone.H * 85 / 100) return true; c = true; return false; }, IntPtr.Zero); return c; }
+
     public static void Activer(IntPtr h)
     {
         if (IsIconic(h)) ShowWindowAsync(h, 9);

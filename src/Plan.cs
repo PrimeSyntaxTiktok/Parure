@@ -18,9 +18,9 @@ class Collee : Window
 {
     [StructLayout(LayoutKind.Sequential)] struct WP { public IntPtr h, apres; public int x, y, w, hh; public uint f; }
     public IntPtr H { get; private set; } bool _ordre, _dessus; public Ecran E;
-    protected Collee(Ecran e)
+    protected Collee(Ecran e, bool claire = true)
     {
-        E = e; WindowStyle = WindowStyle.None; AllowsTransparency = true; Background = Brushes.Transparent; ShowInTaskbar = false; ShowActivated = false; ResizeMode = ResizeMode.NoResize; WindowStartupLocation = WindowStartupLocation.Manual; Left = Top = -20000; Width = Height = 10;
+        E = e; WindowStyle = WindowStyle.None; AllowsTransparency = claire; Background = Brushes.Transparent; ShowInTaskbar = false; ShowActivated = false; ResizeMode = ResizeMode.NoResize; WindowStartupLocation = WindowStartupLocation.Manual; Left = Top = -20000; Width = Height = 10;
         FontFamily = Theme.Police; Foreground = Theme.Encre; UseLayoutRounding = true; Title = "Atelier.Bureau"; TextOptions.SetTextFormattingMode(this, TextFormattingMode.Ideal); RenderOptions.SetBitmapScalingMode(this, BitmapScalingMode.HighQuality);
         H = new WindowInteropHelper(this).EnsureHandle(); SetLong(H, -20, new IntPtr(GetLong(H, -20).ToInt64() | 0x80L)); HwndSource.FromHwnd(H).AddHook(Hook);
     }
@@ -31,12 +31,14 @@ class Collee : Window
     }
     public void Poser(RECT r) => SetWindowPos(H, IntPtr.Zero, r.L, r.T, r.W, r.H, 0x14);
     void Ordre(IntPtr apres) { _ordre = true; SetWindowPos(H, apres, 0, 0, 0, 0, 0x213); _ordre = false; }
+    /// <summary>Juste devant le bureau, mais au-dessus du fond animé.</summary>
+    void Bas_() { if (this is Vivant.Toile) { if (!Vivant.AuFond(H)) Ordre(new IntPtr(1)); } else if (!Vivant.Actif) Ordre(new IntPtr(1)); else if (!Vivant.Posee(H)) Ordre(Vivant.Dessus(H)); }
     static bool EstBureau(IntPtr h) => Classe(h) is "Progman" or "WorkerW";
     /// <summary>Remet la fenêtre juste devant le bureau ; si Windows montre le bureau (Win+D), elle passe devant lui.</summary>
     public void Ranger()
     {
         bool couvert = false; for (var h = H; (h = Natif.GetWindow(h, 3)) != IntPtr.Zero;) if (IsWindowVisible(h) && EstBureau(h)) { GetWindowRect(h, out var r); if (r.W > 200 && !Voilee(h)) { couvert = true; break; } }
-        if (couvert) { _dessus = true; Ordre(new IntPtr(-1)); } else if (!_dessus) Ordre(new IntPtr(1)); else if (!EstBureau(GetForegroundWindow()) && !Plan.Mienne(GetForegroundWindow())) { _dessus = false; Ordre(new IntPtr(-2)); Ordre(new IntPtr(1)); }
+        if (couvert) { _dessus = true; Ordre(new IntPtr(-1)); } else if (!_dessus) Bas_(); else if (!EstBureau(GetForegroundWindow()) && !Plan.Mienne(GetForegroundWindow())) { _dessus = false; Ordre(new IntPtr(-2)); Bas_(); }
     }
 }
 
@@ -103,12 +105,13 @@ static class Plan
         _g = new[] { Environment.SpecialFolder.DesktopDirectory, Environment.SpecialFolder.CommonDesktopDirectory }.Select(d => Guetter(Environment.GetFolderPath(d))).ToArray();
         _p = (k, ev, h, obj, ch, th, tm) => { if (obj == 0) Ranger(); }; _h = SetWinEventHook(3, 3, IntPtr.Zero, _p, 0, 0, 0); SystemEvents.DisplaySettingsChanged += Ecrans; Relire();
     }
-    static void Vider() { foreach (var f in _f) f.Close(); _f.Clear(); Tous.Clear(); Widgets.Arreter(); }
+    static void Vider() { foreach (var f in _f) f.Close(); _f.Clear(); Tous.Clear(); Widgets.Arreter(); Vivant.Arreter(); }
     static void Ecrans(object s, EventArgs e) => Application.Current?.Dispatcher.BeginInvoke(() => { if (!_actif) return; _pret = false; Vider(); Bientot(); });
+    public static bool Pret => _actif && _pret;
     public static void Bientot() { if (!_actif) return; _vite.Stop(); _vite.Start(); }
     /// <summary>Après un changement de couleur.</summary>
     public static void Repeindre() { if (!_actif) return; foreach (var i in Tous) i.InvalidateVisual(); Widgets.Arreter(); if (_pret) { Widgets.Demarrer(); Ranger(); } }
-    static void Ranger() { if (!_pret) return; foreach (var w in Widgets.Tous) w.Ranger(); foreach (var f in _f) f.Ranger(); }
+    static void Ranger() { if (!_pret) return; Vivant.Ranger(); foreach (var w in Widgets.Tous) w.Ranger(); foreach (var f in _f) f.Ranger(); }
     static void Seconde()
     {
         _tours++; if (!_pret) { if (_tours % 2 == 0) Relire(); return; }
@@ -117,7 +120,7 @@ static class Plan
     }
     /// <summary>Widgets installés ou retirés pendant que le bureau tourne.</summary>
     public static void Widgets_() { if (!_pret) return; if (Atelier.Est("widgets")) Widgets.Demarrer(); else Widgets.Arreter(); Ranger(); }
-    public static bool Mienne(IntPtr h) { foreach (var f in _f.ToArray()) if (f.H == h) return true; foreach (var w in Widgets.Tous.ToArray()) if (w.H == h) return true; return false; }
+    public static bool Mienne(IntPtr h) { foreach (var f in _f.ToArray()) if (f.H == h) return true; foreach (var w in Widgets.Tous.ToArray()) if (w.H == h) return true; return Vivant.Mienne(h); }
 
     public static async void Relire()
     {
@@ -125,7 +128,7 @@ static class Plan
         try
         {
             var l = await Coquille.Sta(() => Bureau.Tout().Select(i => (i.cle, i.nom, i.p, Element(i.cle))).ToList()); if (!_actif) return; Appliquer(l);
-            if (!_pret && l.Count > 0) { _pret = true; Cacher(); Widgets.Demarrer(); Ranger(); Dossier.Journal($"bureau : {l.Count} elements"); }
+            if (!_pret && l.Count > 0) { _pret = true; Cacher(); Vivant.Regler(); Widgets.Demarrer(); Ranger(); Dossier.Journal($"bureau : {l.Count} elements"); }
         }
         catch (Exception e) { if (_tours < 3 || _tours % 60 == 0) Dossier.Journal("bureau maison : " + e.Message); }
         finally { _lit = false; if (_encore) { _encore = false; Bientot(); } }
@@ -274,6 +277,7 @@ class Feuille : Collee
             else if (e.Key == Key.F2 && r.Count == 1) Plan.Renommer(r[0]);
             else if (e.Key == Key.Escape) Seul(null);
             else if (e.Key == Key.F5) Plan.Relire();
+            else if (e.Key == Key.Space && r.Count > 0 && Keyboard.Modifiers == 0 && Atelier.Est("apercu")) { var t = Plan.Tous.Where(i => Path.IsPathRooted(i.Cle)).OrderBy(i => i.X).ThenBy(i => i.Y).ToList(); Coup.Basculer(r[0], d => { int n = t.FindIndex(i => i.Sel) + d; if (n < 0 || n >= t.Count) return null; foreach (var i in Plan.Tous) i.Sel = i == t[n]; return t[n].Cle; }, Ouvrir_); }
             else if (e.Key == Key.Delete && r.Count > 0) { await Coquille.Supprimer(H, r, false); Plan.Bientot(); }
             else if (Ctrl && e.Key == Key.A) foreach (var i in Plan.Tous) i.Sel = true;
             else if (Ctrl && e.Key is Key.C or Key.X && r.Count > 0) Coquille.Copier(r, e.Key == Key.X);

@@ -295,7 +295,7 @@ static class ClicBureau
         var d = Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory); var m = new MenuF(); var (pr, coupe) = Coquille.Presse();
         m.Ajouter("Nouveau dossier", "dossier", () => Nommer(Coquille.Creer(d, false))); m.Ajouter("Document texte", "doc", () => Nommer(Coquille.Creer(d, true))); m.Ajouter("Coller", "coller", () => Faire(() => Coquille.Transferer(Porte(), pr, d, coupe)), null, pr.Count > 0); m.Ligne();
         m.Ajouter("Actualiser", "redemarrer", () => { if (Plan.Actif) Plan.Relire(); else Coquille.Sta(() => { Vue().Refresh(); return 0; }); }); m.Ajouter("Ouvrir le dossier Bureau", "bureau", () => Fichiers_(d)); m.Ajouter("Terminal", "terminal", () => MenusSys.Lancer("wt.exe", $"-d \"{d}\"")); m.Ligne();
-        m.Ajouter("Écrans", "filaire", () => MenusSys.Lancer("ms-settings:display")); m.Ajouter("Personnaliser", "crayon", MenusSys.OuvrirAtelier); m.Ouvrir(pt);
+        m.Ajouter("Écrans", "filaire", () => MenusSys.Lancer("ms-settings:display")); if (Vivant.Actif) Vivant.Menu(m); m.Ajouter("Personnaliser", "crayon", MenusSys.OuvrirAtelier); m.Ouvrir(pt);
         static void Nommer(string f) { var t = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(450) }; t.Tick += (_, _) => { t.Stop(); Renommer(f); }; t.Start(); }
     }
     public static void Ouvrir(string x) { if (Directory.Exists(x)) Fichiers_(x); else if (x.StartsWith("::")) MenusSys.Lancer("explorer.exe", "shell:" + x); else Coquille.Ouvrir(IntPtr.Zero, x); }

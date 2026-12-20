@@ -41,6 +41,9 @@ public class Config
     public List<string> Demarrer { get; set; }
     public List<string> Jeux { get; set; }
     public bool MajAuto { get; set; } = true;
+    public List<string> Coins { get; set; } = ["bureaux", "", "", "bureau"];
+    public string Vivant { get; set; } = "vagues";
+    public string VivantVideo { get; set; }
 
     public static Config Charger()
     {
@@ -140,7 +143,7 @@ static class BarreWindows
         if (File.Exists(fin)) { Thread.Sleep(25000); File.Delete(fin); Native_("fermeture de session annulee"); return; }
         var m = Dossier.Fichier("en-marche"); try { if (!File.Exists(m) || File.ReadAllText(m) != pid.ToString()) return; } catch { return; } // arret demande, ou deja remplace par un autre
         if (DateTime.Now - debut > TimeSpan.FromSeconds(60)) { Native_("arret anormal : relance"); return; }
-        Dossier.Journal("arret anormal au demarrage : le gardien rend l'interface de Windows"); Bulles.Rendre(); Plan.Rendre(); Ancrage.Rendre(); if (File.Exists(Temoin)) { Rendre(); Bureau.RemettreApresRetour(); }
+        Dossier.Journal("arret anormal au demarrage : le gardien rend l'interface de Windows"); Bulles.Rendre(); Plan.Rendre(); Ancrage.Rendre(); Dialogues.Rendre(); if (File.Exists(Temoin)) { Rendre(); Bureau.RemettreApresRetour(); }
         static void Native_(string t) { Dossier.Journal(t); Process.Start(new ProcessStartInfo(Environment.ProcessPath, "--fond") { UseShellExecute = false }); }
     }
 

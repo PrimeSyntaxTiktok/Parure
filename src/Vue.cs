@@ -36,6 +36,11 @@ static class Dessin
     {
         var v = new DrawingVisual(); using (var dc = v.RenderOpen()) Dossier(dc, new Rect(px * .06, px * .06, px * .88, px * .88)); var b = new RenderTargetBitmap(px, px, 96, 96, PixelFormats.Pbgra32); b.Render(v); b.Freeze(); return b;
     }
+    /// <summary>Feuille du thème, aux couleurs du type de fichier.</summary>
+    public static ImageSource ImagePage(string f, int px)
+    {
+        var v = new DrawingVisual(); using (var dc = v.RenderOpen()) Page(dc, new Rect(px * .06, px * .06, px * .88, px * .88), Path.GetExtension(f).ToLowerInvariant()); var b = new RenderTargetBitmap(px, px, 96, 96, PixelFormats.Pbgra32); b.Render(v); b.Freeze(); return b;
+    }
     static (Brush, string) Categorie(string ext)
     {
         if (_cat.TryGetValue(ext, out var c)) return c;
@@ -115,6 +120,8 @@ class Vue : Grid
     }
     public List<Elem> Choix => L.Where(e => e.Choisi).ToList();
     public double Position { get => _s.Decal; set => _s.Aller(value, false); }
+    /// <summary>Un nom est en train d'être tapé : l'espace en fait partie.</summary>
+    public bool Tape => _s.Tape;
     public void Choisir(IEnumerable<string> l)
     {
         var h = l.ToHashSet(StringComparer.OrdinalIgnoreCase); int p = -1; for (int i = 0; i < L.Count; i++) if (L[i].Choisi = h.Contains(L[i].Chemin)) if (p < 0) p = i;
@@ -164,7 +171,7 @@ class Vue : Grid
         static readonly Typeface Normal = new(Theme.Police, FontStyles.Normal, FontWeights.Normal, FontStretches.Normal);
         static readonly Brush Teinte = new SolidColorBrush(Theme.Accent.Color) { Opacity = .20 }, Teinte2 = new SolidColorBrush(Theme.Accent.Color) { Opacity = .28 }, TeinteL = new SolidColorBrush(Theme.Accent.Color) { Opacity = .12 };
         static readonly Pen Bord = new(Theme.Accent, 1);
-        string _frappe = ""; DateTime _quand;
+        string _frappe = ""; DateTime _quand; public bool Tape => _frappe != "" && DateTime.Now - _quand < TimeSpan.FromMilliseconds(900);
         public Surface(Vue v) { V = v; Focusable = true; FocusVisualStyle = null; AllowDrop = true; ClipToBounds = true; SizeChanged += (_, _) => { foreach (var e in V.L) Oublier(e); Borner(); }; Unloaded += (_, _) => Arreter(); }
         static void Oublier(Elem e) => e.T1 = e.T2 = e.T3 = e.T4 = null;
         bool Liste => V.Mode == "liste"; const double M = 12, HL = 38;

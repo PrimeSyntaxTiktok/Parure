@@ -131,6 +131,18 @@ static class Media
         }
         catch (Exception e) { Dossier.Journal("media : " + e.Message); return null; }
     }
+    public record Court(string Titre, string Artiste, bool Lecture, double Pos, double Duree);
+    /// <summary>Lecture légère, sans la pochette.</summary>
+    public static async Task<Court> Bref()
+    {
+        try
+        {
+            _m ??= await GlobalSystemMediaTransportControlsSessionManager.RequestAsync(); var s = S; if (s == null) return null; var p = await s.TryGetMediaPropertiesAsync(); if (string.IsNullOrEmpty(p?.Title)) return null;
+            bool l = s.GetPlaybackInfo().PlaybackStatus == GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing; var t = s.GetTimelineProperties(); double d = (t.EndTime - t.StartTime).TotalSeconds, pos = t.Position.TotalSeconds + (l && t.LastUpdatedTime.Year > 2000 ? (DateTimeOffset.Now - t.LastUpdatedTime).TotalSeconds : 0);
+            return new Court(p.Title, p.Artist, l, Math.Clamp(pos, 0, Math.Max(0, d)), d);
+        }
+        catch { return null; }
+    }
     public static async Task Action(int a) { try { if (S is { } s) _ = a == 0 ? await s.TryTogglePlayPauseAsync() : a < 0 ? await s.TrySkipPreviousAsync() : await s.TrySkipNextAsync(); } catch (Exception e) { Dossier.Journal("media : " + e.Message); } }
 }
 
@@ -185,9 +197,11 @@ static class Clavier
     static uint _fil; static IntPtr _h; static Proc _p; static bool _win, _seul, _tab;
     /// <summary>0 = menu, sinon la lettre du raccourci ; 0x100 et plus : fenêtres (Alt+Tab).</summary>
     public static event Action<uint> Demande;
-    public const uint Suivante = 0x100, Precedente = 0x101, Lacher = 0x102, Annuler = 0x103, Toutes = 0x104, Eteindre = 0x105;
+    public const uint Suivante = 0x100, Precedente = 0x101, Lacher = 0x102, Annuler = 0x103, Toutes = 0x104, Eteindre = 0x105, Bureaux = 0x106, LoupeFin = 0x107, MenuTitre = 0x108;
+    /// <summary>La touche Windows sert à autre chose (souris) : la relâcher n'ouvre pas le menu.</summary>
+    public static void Servi() => _seul = false;
     static bool A(string id) => Atelier.Est(id);
-    static string Element(uint vk) => vk switch { 0x41 or 0x4E => "centre", 0x53 or 0x58 => "menu", 0x45 => "fichiers", 0x52 => "executer", 0x09 => "alttab", 0x56 => "presse", 0xBE => "emoji", 0x49 => "parametres", 0x50 => "projeter", 0x25 or 0x26 or 0x27 or 0x28 => "ancrage", _ => null };
+    static string Element(uint vk) => vk switch { 0x41 or 0x4E => "centre", 0x53 or 0x58 => "menu", 0x45 => "fichiers", 0x52 => "executer", 0x09 => A("bureaux") ? "bureaux" : "alttab", 0xBB or 0x6B or 0xBD or 0x6D => "loupe", 0x36 when Loupe.Active => "loupe", 0x56 => "presse", 0xBE => "emoji", 0x49 => "parametres", 0x50 => "projeter", 0x25 or 0x26 or 0x27 or 0x28 => "ancrage", _ => null };
     static bool Bas(int k) => GetAsyncKeyState(k) < 0;
 
     public static void Demarrer()
@@ -219,11 +233,12 @@ static class Clavier
                 }
                 else if (bas && _win)
                 {
-                    bool seul = _seul; _seul = false; bool fl = k.vk is >= 0x25 and <= 0x28;
+                    bool seul = _seul; _seul = false; bool fl = k.vk is >= 0x25 and <= 0x28 or 0xBB or 0x6B or 0xBD or 0x6D or 0x36;
+                    if (k.vk == 0x1B && Loupe.Active) { Natif.FinWin(0); Demande?.Invoke(LoupeFin); return 1; }
                     if (k.vk == 0x53 && Bas(0x10) && !Bas(0x11) && A("capture")) { Natif.FinWin(0); Demande?.Invoke(0x2C); return 1; }
                     if (Element(k.vk) is { } el && A(el) && !Bas(0x10) && !Bas(0x11) && !Bas(0x12))
                     {
-                        Natif.FinWin(0); if (seul || fl) Demande?.Invoke(k.vk == 9 ? Toutes : k.vk); return 1;
+                        Natif.FinWin(0); if (seul || fl) Demande?.Invoke(k.vk == 9 ? A("bureaux") ? Bureaux : Toutes : k.vk); return 1;
                     }
                 }
                 else if (_tab && !Bas(0x12) && k.vk is not (0x12 or 0xA4 or 0xA5)) { _tab = false; Demande?.Invoke(Lacher); } // Alt relache sans que le crochet l'ait vu
@@ -233,6 +248,7 @@ static class Clavier
                     else if (bas && k.vk is not (0x12 or 0xA4 or 0xA5 or 0x10 or 0xA0 or 0xA1)) { if (k.vk == 0x1B) { _tab = false; Demande?.Invoke(Annuler); } else Demande?.Invoke(k.vk is 0x25 or 0x26 || k.vk == 9 && Bas(0x10) ? Precedente : Suivante); return 1; }
                 }
                 else if (bas && k.vk == 9 && Bas(0x12) && !Bas(0x11) && A("alttab")) { _tab = true; Demande?.Invoke(Bas(0x10) ? Precedente : Suivante); return 1; }
+                else if (bas && k.vk == 0x20 && Bas(0x12) && !Bas(0x11) && !Bas(0x10) && A("titre") && (Natif.GetLong(Natif.GetForegroundWindow(), -16).ToInt64() & 0xC80000) == 0xC80000) { Natif.FinWin(0); Demande?.Invoke(MenuTitre); return 1; }
                 else if (bas && k.vk == 0x1B && Bas(0x11) && Bas(0x10) && !Bas(0x12) && A("taches")) { Demande?.Invoke(0x1B); return 1; }
                 else if (bas && k.vk == 0x2C && !Bas(0x12) && !Bas(0x11) && A("capture")) { Demande?.Invoke(0x2C); return 1; }
                 else if (bas && k.vk == 0xB7 && A("calc")) { Demande?.Invoke(0xB7); return 1; }

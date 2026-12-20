@@ -17,10 +17,13 @@ static class Atelier
         new("barre", "Barre des tâches", "Interface", true), new("menu", "Menu Démarrer", "Interface", true, "barre"), new("centre", "Centre de contrôle", "Interface", true, "barre"),
         new("fichiers", "Explorateur", "Interface", true), new("notifs", "Notifications", "Interface", true), new("volume", "Volume", "Interface", true),
         new("alttab", "Alt + Tab", "Interface", true), new("executer", "Exécuter", "Interface", true), new("clicdroit", "Clic droit", "Interface", true), new("taches", "Gestionnaire", "Interface", true),
+        new("bureaux", "Vue des bureaux", "Fenêtres", true), new("titre", "Menu des fenêtres", "Fenêtres", true), new("deplacer", "Déplacer partout", "Fenêtres", true), new("dialogues", "Boîtes de message", "Fenêtres", true),
         new("bureau", "Bureau", "Espace de travail", true), new("widgets", "Widgets", "Espace de travail", true, "bureau"), new("ancrage", "Ancrage", "Espace de travail", true), new("projeter", "Projeter", "Espace de travail", true),
         new("temoin", "Témoins du clavier", "Espace de travail", true), new("accueil", "Accueil", "Espace de travail", true), new("veille", "Écran de veille", "Espace de travail", true), new("arret", "Arrêt et veille", "Espace de travail", true),
+        new("ilot", "Îlot", "Espace de travail", true), new("vivant", "Fond animé", "Espace de travail", true, "bureau"), new("etagere", "Étagère", "Espace de travail", true), new("coins", "Coins actifs", "Espace de travail", true),
         new("parametres", "Paramètres", "Outils", true), new("presse", "Presse-papiers", "Outils", true), new("emoji", "Emojis", "Outils", true), new("capture", "Capture d'écran", "Outils", true),
         new("images", "Images", "Outils", true), new("lecteur", "Lecteur", "Outils", true), new("notes", "Notes", "Outils", true), new("calc", "Calculatrice", "Outils", true), new("proprietes", "Propriétés", "Outils", true), new("copie", "Copie", "Outils", true),
+        new("apercu", "Aperçu rapide", "Outils", true), new("loupe", "Loupe", "Outils", true), new("horloge", "Horloge", "Outils", true), new("cles", "Clés USB", "Outils", true),
         new("couleurs", "Couleurs et fenêtres", "Apparence", true), new("pointeurs", "Pointeurs", "Apparence", false), new("icones", "Dossiers et icônes", "Apparence", false),
         new("sons", "Sons", "Apparence", false), new("fond", "Fond d'écran", "Apparence", false), new("verrou", "Verrouillage", "Apparence", false),
         new("police", "Police", "Apparence", false), new("types", "Icônes des fichiers", "Apparence", false), new("terminal", "Terminal", "Apparence", false),
@@ -54,6 +57,8 @@ static class Atelier
         await Task.Run(Copier); await EnFond(() => Apparence.Poser(id));
         Ecrire([.. Lire(), id]); Inscrire(true); await Service(id is "barre" or "police");
     }
+    /// <summary>Installe une liste d'éléments sans ouvrir la fenêtre.</summary>
+    public static int EnLigne(string[] ids) { foreach (var id in ids) try { if (Tous.Any(e => e.Id == id) && !Est(id)) Installer(id).GetAwaiter().GetResult(); } catch (Exception e) { Dossier.Journal($"installer {id} : {e}"); return 1; } return 0; }
     public static async Task Retirer(string id)
     {
         foreach (var e in Tous.Where(e => e.Besoin == id && Est(e.Id))) await Retirer(e.Id);
@@ -168,7 +173,7 @@ static class Atelier
         catch (Exception e) { Dossier.Journal("inscription : " + e.Message); }
     }
     // nos apps portent leur propre nom dans le menu Démarrer, sans toucher à celles de Windows
-    static readonly (string id, string nom, string arg)[] Apps = [("parametres", $"Paramètres ({Nom})", "--parametres"), ("images", $"Images ({Nom})", "--image"), ("lecteur", $"Lecteur ({Nom})", "--lecteur"), ("notes", $"Notes ({Nom})", "--notes"), ("calc", $"Calculatrice ({Nom})", "--calc")];
+    static readonly (string id, string nom, string arg)[] Apps = [("parametres", $"Paramètres ({Nom})", "--parametres"), ("images", $"Images ({Nom})", "--image"), ("lecteur", $"Lecteur ({Nom})", "--lecteur"), ("notes", $"Notes ({Nom})", "--notes"), ("calc", $"Calculatrice ({Nom})", "--calc"), ("horloge", $"Horloge ({Nom})", "--horloge")];
     static void Lien(string f, string arg = "") { dynamic sh = Activator.CreateInstance(Type.GetTypeFromProgID("WScript.Shell")); var l = sh.CreateShortcut(f); l.TargetPath = Exe; l.Arguments = arg; l.WorkingDirectory = Maison; l.Save(); }
 }
 

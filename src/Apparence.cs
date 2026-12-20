@@ -185,6 +185,8 @@ static partial class Apparence
         ("info", () => Wav((C5, 0, .5, .30), (E5, .07, .6, .24)), [".Default", "SystemAsterisk", "SystemQuestion"]), ("attention", () => Wav((E5, 0, .35, .30), (D5, .13, .6, .30)), ["SystemExclamation", "WindowsUAC", "LowBatteryAlarm"]), ("erreur", () => Wav((E4, 0, .4, .36), (C4, .14, .7, .36)), ["SystemHand", "CriticalBatteryAlarm", "DeviceFail"]),
         ("branche", () => Wav((C5, 0, .35, .28), (G5, .10, .55, .28)), ["DeviceConnect"]), ("debranche", () => Wav((G5, 0, .35, .28), (C5, .10, .55, .28)), ["DeviceDisconnect"]), ("corbeille", () => Wav((A5, 0, .16, .16), (E5, .05, .18, .16), (G4, .10, .4, .20)), [@"Explorer\EmptyRecycleBin"]),
     ];
+    /// <summary>Mélodie des alarmes et des minuteurs.</summary>
+    public static string Reveil() { var f = Dossier.Fichier("reveil.wav"); if (!File.Exists(f)) File.WriteAllBytes(f, Wav((C5, 0, .5, .30), (E5, .16, .5, .30), (G5, .32, .6, .30), (C6, .48, .9, .32), (G5, .96, .5, .26), (C6, 1.12, 1.1, .32), (E6, 1.28, 1.2, .18), (C5, 2.6, .05, .001))); return f; }
     public static string Ecouter() { var f = Path.Combine(Path.GetTempPath(), "atelier-son.wav"); File.WriteAllBytes(f, Banque[0].w()); return f; }
     static void Sons()
     {

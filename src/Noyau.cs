@@ -15,8 +15,9 @@ static class Programme
         if (args.Length == 2 && args[0] == "--gardien" && int.TryParse(args[1], out var pid)) { BarreWindows.Garder(pid); return 0; }
         if (args.Length > 0 && args[0] == "--fichiers") return Fichiers.Principal(args);
         if (args.Contains("--taches")) return Taches.Principal();
+        if (args.Length == 2 && args[0] == "--installer") return Atelier.EnLigne(args[1].Split(','));
         if (args.Contains("--maj")) return Maj.Installer(args.Contains("--fenetre"));
-        if (args.Length > 0 && args[0] is "--parametres" or "--image" or "--notes" or "--calc" or "--lecteur" or "--proprietes") return Outils.Principal(args);
+        if (args.Length > 0 && args[0] is "--parametres" or "--image" or "--notes" or "--calc" or "--lecteur" or "--proprietes" or "--horloge") return Outils.Principal(args);
         if (!args.Contains("--fond") && !args.Contains("--demarrage") && !args.Contains("--essai")) return AtelierVue.Principal(args.Contains("--retirer-tout"));
         var iso = string.IsNullOrEmpty(Environment.GetEnvironmentVariable("BARRE_DATA")) ? "" : ".Essai"; // un test isole ne coupe pas la vraie barre
         using var arret = new EventWaitHandle(false, EventResetMode.AutoReset, @"Local\PrimeSyntax.Barre.Arret" + iso);
@@ -96,6 +97,7 @@ class Noyau(bool essai)
                 case 0x14 or 0x90: Task.Delay(60).ContinueWith(_ => Application.Current?.Dispatcher.BeginInvoke(() => Temoin.Touche(k))); break; case 0xB7: Outils.Prendre("calc"); break; case Clavier.Eteindre: Arret.Montrer(); break; case 0x25 or 0x26 or 0x27 or 0x28: Ancrage.Touche(k); break; case 0x1B: MenusSys.Taches(); break;
                 case 0xAD or 0xAE or 0xAF: Niveau.Touche(k); foreach (var b in _barres) b.Etat(); break;
                 case Clavier.Suivante: Bascule.Avancer(1); break; case Clavier.Precedente: Bascule.Avancer(-1); break; case Clavier.Lacher: Bascule.Lacher(); break; case Clavier.Annuler: Bascule.Annuler(); break; case Clavier.Toutes: Bascule.Avancer(1, true); break;
+                case Clavier.Bureaux: FermerPanneaux(); VueBureaux.Basculer(); break; case Clavier.MenuTitre: FenetreMenu.Active(); break; case Clavier.LoupeFin: Loupe.Changer(0); break; case 0xBB or 0x6B: Loupe.Changer(1); break; case 0xBD or 0x6D or 0x36: Loupe.Changer(-1); break;
                 default: Menu(); break;
             }
         }
@@ -108,12 +110,14 @@ class Noyau(bool essai)
         E("fichiers", v => { bool avant = Remplace.Actif; Remplace.Actif = v; if (v && !avant) { Remplace.Demarrer(); Task.Delay(4000).ContinueWith(_ => { if (!_fini && Remplace.Actif) Fichiers.Ouvrir("veille:"); }); } else if (!v && avant) Remplace.Arreter(); });
         E("notifs", Bulles.Regler); E("alttab", Bascule.Regler); E("clicdroit", ClicBureau.Regler); E("couleurs", Cadres.Regler);
         E("bureau", Plan.Regler); E("veille", Veille.Regler); E("presse", PressePapiers.Regler); E("ancrage", Ancrage.Regler); Plan.Widgets_();
-        if (new[] { "menu", "centre", "fichiers", "executer", "alttab", "volume", "taches", "presse", "emoji", "capture", "parametres", "projeter", "temoin", "calc", "ancrage", "arret" }.Any(Atelier.Est)) Clavier.Demarrer(); else Clavier.Arreter();
+        E("vivant", _ => Vivant.Regler()); E("dialogues", Dialogues.Regler); E("etagere", Etagere.Regler); E("loupe", Loupe.Regler); E("horloge", Horloge.Regler); E("coins", Coins.Regler); E("cles", Cles.Regler); E("ilot", Ilot.Regler); Gestes.Regler(Atelier.Est("titre"), Atelier.Est("deplacer"));
+        Coins.Panneau = a => { if (a == "menu") Menu(); else if (a == "centre") Centre(); else if (a == "calendrier") Calendrier(); };
+        if (new[] { "menu", "centre", "fichiers", "executer", "alttab", "volume", "taches", "presse", "emoji", "capture", "parametres", "projeter", "temoin", "calc", "ancrage", "arret", "bureaux", "titre", "loupe" }.Any(Atelier.Est)) Clavier.Demarrer(); else Clavier.Arreter();
     }
     DispatcherTimer _relire;
     /// <summary>Plusieurs éléments installés d'affilée ne font qu'une relecture.</summary>
     public void Bientot() { if (_fini) return; _relire ??= Minuteur(350, Relire); _relire.Stop(); _relire.Start(); }
-    public void Relire() { if (_fini) return; var av = C.Couleur; Atelier.Lire(); C = Config.Charger(); Couleur(); Apps.OublierDossier(); Elements(); if (av != C.Couleur) Plan.Repeindre(); if (_barre) Construire(); Dossier.Journal("elements=" + string.Join(",", Atelier.Lire().Order())); }
+    public void Relire() { if (_fini) return; var av = C.Couleur; Atelier.Lire(); C = Config.Charger(); Couleur(); Apps.OublierDossier(); if (av != C.Couleur) { Ilot.Regler(false); Etagere.Regler(false); } Elements(); if (av != C.Couleur) Plan.Repeindre(); if (_barre) Construire(); Dossier.Journal("elements=" + string.Join(",", Atelier.Lire().Order())); }
     /// <summary>Windows se ferme : on part sans rendre la barre d'origine, sinon elle serait là à la prochaine ouverture.</summary>
     public void FinSession() { if (_fini) return; _fini = true; System.IO.File.WriteAllText(Dossier.Fichier("fin-session"), ""); if (_installe) Bureau.Memoriser(false); Clavier.Arreter(); Dossier.Journal("fermeture de la session"); }
 
@@ -129,7 +133,7 @@ class Noyau(bool essai)
         _fonds = Fonds();
         foreach (var b in _barres) b.Installer(!essai);
         if (!essai && _barre) { _installe = true; _icones.Start(); }
-        Rafraichir(); VerifierPleinEcran(); Natif.Cpu(); foreach (var b in _barres) { b.Etat(); b.Perf(0, Natif.Gpu()); }
+        Ilot.Replacer(); Etagere.Replacer(); Rafraichir(); VerifierPleinEcran(); Natif.Cpu(); foreach (var b in _barres) { b.Etat(); b.Perf(0, Natif.Gpu()); }
     }
     static string Fonds() => string.Join("|", Ecran.Tous().Select(e => { var f = Fond.Fichier(e.Zone); return f + (f == null ? "" : System.IO.File.GetLastWriteTimeUtc(f).Ticks); }));
 
@@ -314,7 +318,7 @@ class Noyau(bool essai)
     public void Quitter() { Nettoyer(); Application.Current.Shutdown(); }
     public void Nettoyer()
     {
-        if (_fini) return; _fini = true; _relire?.Stop(); if (!essai) System.IO.File.Delete(Marche); Bulles.Regler(false); Bascule.Regler(false); ClicBureau.Regler(false); Cadres.Regler(false); foreach (var f in new Action<bool>[] { Plan.Regler, Veille.Regler, PressePapiers.Regler, Ancrage.Regler }) try { f(false); } catch (Exception e) { Dossier.Journal("arret : " + e.Message); }
+        if (_fini) return; _fini = true; _relire?.Stop(); if (!essai) System.IO.File.Delete(Marche); Bulles.Regler(false); Bascule.Regler(false); ClicBureau.Regler(false); Cadres.Regler(false); foreach (var f in new Action<bool>[] { Plan.Regler, Veille.Regler, PressePapiers.Regler, Ancrage.Regler, Dialogues.Regler, Etagere.Regler, Loupe.Regler, Horloge.Regler, Coins.Regler, Cles.Regler, Ilot.Regler, _ => Gestes.Regler(false, false) }) try { f(false); } catch (Exception e) { Dossier.Journal("arret : " + e.Message); }
         if (_menuH != IntPtr.Zero) UnhookWinEvent(_menuH);
         Remplace.Arreter(); Clavier.Arreter(); _lent?.Stop(); _plein?.Stop(); _icones?.Stop(); _noter?.Stop();
         if (_installe) Bureau.Memoriser(false);

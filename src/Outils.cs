@@ -32,6 +32,7 @@ static class Outils
             if (string.IsNullOrEmpty(f) || !string.IsNullOrEmpty(verbe) && verbe != "open") return false; var b = f.ToLowerInvariant().Replace(@"shell:appsfolder\", "");
             if (b.StartsWith("ms-settings:") || b.StartsWith("windows.immersivecontrolpanel")) { if (!Atelier.Est("parametres")) return false; Lancer("--parametres", b.StartsWith("ms-") ? b[12..] : ""); return true; }
             if (b is "calc" or "calc.exe" or "calculator:" || b.StartsWith("microsoft.windowscalculator_")) { if (!Atelier.Est("calc")) return false; Lancer("--calc"); return true; }
+            if (b.StartsWith("ms-clock:") || b.StartsWith("microsoft.windowsalarms_")) { if (!Atelier.Est("horloge")) return false; Lancer("--horloge"); return true; }
             if (b is "notepad" or "notepad.exe" || b.StartsWith("microsoft.windowsnotepad_")) { if (!Atelier.Est("notes")) return false; Lancer("--notes"); return true; }
             if (b is "taskmgr" or "taskmgr.exe") { if (!Atelier.Est("taches")) return false; Lancer("--taches"); return true; }
             if (b is "explorer" or "explorer.exe" && Remplace.Actif) { Fichiers.Ouvrir("accueil:"); return true; }
@@ -48,7 +49,7 @@ static class Outils
     static DateTime _dernier;
     public static void Surveiller(IntPtr h)
     {
-        if (Classe(h) != "ApplicationFrameWindow") return; var (id, arg) = Titre(h) switch { "Paramètres" or "Settings" => ("parametres", "--parametres"), "Calculatrice" or "Calculator" => ("calc", "--calc"), _ => (null, null) };
+        if (Classe(h) != "ApplicationFrameWindow") return; var (id, arg) = Titre(h) switch { "Paramètres" or "Settings" => ("parametres", "--parametres"), "Calculatrice" or "Calculator" => ("calc", "--calc"), "Horloge" or "Clock" => ("horloge", "--horloge"), _ => (null, null) };
         if (id == null || !Atelier.Est(id) || Laissee() && id == "parametres") return; PostMessage(h, 0x10, IntPtr.Zero, IntPtr.Zero); if (DateTime.Now - _dernier < TimeSpan.FromSeconds(2)) return; _dernier = DateTime.Now; Lancer(arg);
     }
 
@@ -58,7 +59,7 @@ static class Outils
     public static int Principal(string[] a)
     {
         var app = new Application { ShutdownMode = ShutdownMode.OnLastWindowClose }; SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext(app.Dispatcher)); app.DispatcherUnhandledException += (_, e) => { Dossier.Journal(a[0] + " : " + e.Exception); e.Handled = true; }; Theme.Choisir(Config.Charger().Couleur); Coquille.MenusSombres();
-        string f = a.Length > 1 ? a[1] : null; Window w = a[0] switch { "--parametres" => new Parametres(f), "--image" => new VueImage(f), "--notes" => new Notes(f), "--calc" => new Calc(), "--lecteur" => new Lecteur(f), "--proprietes" => new Proprietes(a[1..]), _ => null };
+        string f = a.Length > 1 ? a[1] : null; Window w = a[0] switch { "--parametres" => new Parametres(f), "--image" => new VueImage(f), "--notes" => new Notes(f), "--calc" => new Calc(), "--lecteur" => new Lecteur(f), "--proprietes" => new Proprietes(a[1..]), "--horloge" => new Reveil(f), _ => null };
         if (w == null) return 1; w.Loaded += (_, _) => { PremierPlan(new WindowInteropHelper(w).Handle); w.Activate(); }; return app.Run(w);
     }
 }
