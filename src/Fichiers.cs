@@ -65,6 +65,8 @@ static class Fichiers
             }
             catch (Exception e) { Dossier.Journal("tuyau : " + e.Message); Thread.Sleep(500); }
     }
+    /// <summary>Passe devant les autres fenêtres, même si Windows n'a donné que le clavier.</summary>
+    static void Monter(IntPtr h) { if ((GetLong(h, -20).ToInt64() & 8) != 0) return; SetWindowPos(h, new IntPtr(-1), 0, 0, 0, 0, 0x4013); SetWindowPos(h, new IntPtr(-2), 0, 0, 0, 0, 0x4013); }
     public static void Montrer(string chemin, string choix)
     {
         Atelier.Lire(); if (chemin == "veille:") { if (Ouvertes.Count == 0) { var v = new Exploreur(); v.Onglet("accueil:"); v.Close(); } if (!_chaud) { _chaud = true; Task.Delay(6000).ContinueWith(_ => Application.Current?.Dispatcher.BeginInvoke(MenuComplet.Chauffer)); } return; }
@@ -73,7 +75,8 @@ static class Fichiers
         var f = chemin.Contains(':') && !chemin.StartsWith("accueil") ? Ouvertes.FirstOrDefault(x => Coquille.Pareil(x.Page?.Chemin, chemin)) : null;
         if (f != null) { if (choix != null) f.Page.Aller(chemin, [choix], false); }
         else { f = new Exploreur(); Ouvertes.Add(f); f.Closed += (_, _) => { Ouvertes.Remove(f); }; f.Onglet(chemin, choix); f.Show(); }
-        if (f.WindowState == WindowState.Minimized) f.WindowState = WindowState.Normal; f.Activate(); PremierPlan(new WindowInteropHelper(f).Handle);
+        if (f.WindowState == WindowState.Minimized) f.WindowState = WindowState.Normal; f.Activate(); var h = new WindowInteropHelper(f).Handle; PremierPlan(h); Monter(h);
+        foreach (int ms in new[] { 250, 800 }) Task.Delay(ms).ContinueWith(_ => { if (GetForegroundWindow() == h) Monter(h); }); // la fenêtre de Windows qui se ferme peut en remonter une autre
     }
 }
 

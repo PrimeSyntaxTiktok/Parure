@@ -8,7 +8,7 @@
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <AssemblyName>Parure</AssemblyName>
     <RootNamespace>Barre</RootNamespace>
-    <Version>0.8.0</Version>
+    <Version>0.8.5</Version>
     <Product>Parure</Product>
     <AssemblyTitle>Parure</AssemblyTitle>
     <ApplicationManifest>app.manifest</ApplicationManifest>

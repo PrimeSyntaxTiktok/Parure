@@ -5,6 +5,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Media.Animation;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using static Barre.Natif;
@@ -90,10 +91,13 @@ static class Veille
         _h.Tick += (_, _) =>
         {
             n++; if (Flottant.Fige == null && Repos() < .05 && n > 2) { Fermer(); return; }
-            foreach (var (h, j, t) in ts) { h.Text = DateTime.Now.ToString("HH:mm"); j.Text = Plein.Jour(); if (n % 20 == 1) { Theme.Anime(t, TranslateTransform.XProperty, 60 * Math.Sin(n / 31.0), 19000); Theme.Anime(t, TranslateTransform.YProperty, 45 * Math.Cos(n / 23.0), 19000); } } // le texte bouge pour ne pas marquer l'ecran
+            foreach (var (h, j, t) in ts) { h.Text = DateTime.Now.ToString("HH:mm"); j.Text = Plein.Jour(); if (n % 20 == 1) { Glisser(t, TranslateTransform.XProperty, 60 * Math.Sin(n / 31.0)); Glisser(t, TranslateTransform.YProperty, 45 * Math.Cos(n / 23.0)); } } // le texte bouge pour ne pas marquer l'ecran
         };
         _h.Start(); if (Flottant.Fige == null) _l[0].Activate();
     }
+    /// <summary>Quelques images par seconde suffisent pour un mouvement aussi lent.</summary>
+    static void Glisser(TranslateTransform t, DependencyProperty p, double v) { var a = new DoubleAnimation(v, TimeSpan.FromSeconds(19)); Timeline.SetDesiredFrameRate(a, 6); t.BeginAnimation(p, a); }
+    public static bool Active => _l.Count > 0;
     static void Fermer() { _h?.Stop(); var l = _l; _l = []; foreach (var p in l) p.Partir(260); }
 }
 

@@ -21,7 +21,7 @@ static class Vivant
     static string Cle() { var c = Config.Charger(); return $"{c.Vivant}|{c.VivantVideo}|{Theme.Ton}"; }
     static void Demarrer()
     {
-        var c = Config.Charger(); _cle = Cle(); foreach (var e in Flottant.Fige is { } f ? [f] : Ecran.Tous()) _l.Add(new Toile(e, c.Vivant, c.VivantVideo)); _t = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) }; _t.Tick += (_, _) => { foreach (var t in _l) t.Pause(Apps.Couvert(t.E)); }; _t.Start();
+        var c = Config.Charger(); _cle = Cle(); foreach (var e in Flottant.Fige is { } f ? [f] : Ecran.Tous()) _l.Add(new Toile(e, c.Vivant, c.VivantVideo)); _t = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) }; _t.Tick += (_, _) => { foreach (var t in _l) t.Pause(Veille.Active || Apps.Couvert(t.E)); }; _t.Start();
     }
     public static void Arreter() { _t?.Stop(); foreach (var t in _l) t.Close(); _l.Clear(); }
     public static void Ranger() { foreach (var t in _l) t.Ranger(); }

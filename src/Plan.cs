@@ -33,12 +33,15 @@ class Collee : Window
     void Ordre(IntPtr apres) { _ordre = true; SetWindowPos(H, apres, 0, 0, 0, 0, 0x213); _ordre = false; }
     /// <summary>Juste devant le bureau, mais au-dessus du fond animé.</summary>
     void Bas_() { if (this is Vivant.Toile) { if (!Vivant.AuFond(H)) Ordre(new IntPtr(1)); } else if (!Vivant.Actif) Ordre(new IntPtr(1)); else if (!Vivant.Posee(H)) Ordre(Vivant.Dessus(H)); }
+    /// <summary>Dernière fenêtre « toujours devant » (barre, îlot…) : le bureau montré par Windows passe sous elle, jamais devant.</summary>
+    static IntPtr SousLaBarre() { var d = new IntPtr(-1); for (var h = GetTopWindow(IntPtr.Zero); h != IntPtr.Zero; h = Natif.GetWindow(h, 2)) if (IsWindowVisible(h) && (GetLong(h, -20).ToInt64() & 8) != 0 && !Plan.Mienne(h) && !EstBureau(h)) d = h; return d; }
+    [DllImport("user32.dll")] static extern IntPtr GetTopWindow(IntPtr h);
     static bool EstBureau(IntPtr h) => Classe(h) is "Progman" or "WorkerW";
     /// <summary>Remet la fenêtre juste devant le bureau ; si Windows montre le bureau (Win+D), elle passe devant lui.</summary>
     public void Ranger()
     {
         bool couvert = false; for (var h = H; (h = Natif.GetWindow(h, 3)) != IntPtr.Zero;) if (IsWindowVisible(h) && EstBureau(h)) { GetWindowRect(h, out var r); if (r.W > 200 && !Voilee(h)) { couvert = true; break; } }
-        if (couvert) { _dessus = true; Ordre(new IntPtr(-1)); } else if (!_dessus) Bas_(); else if (!EstBureau(GetForegroundWindow()) && !Plan.Mienne(GetForegroundWindow())) { _dessus = false; Ordre(new IntPtr(-2)); Bas_(); }
+        if (couvert) { _dessus = true; var b = SousLaBarre(); Ordre(new IntPtr(-1)); if (b != new IntPtr(-1)) Ordre(b); } else if (!_dessus) Bas_(); else if (!EstBureau(GetForegroundWindow()) && !Plan.Mienne(GetForegroundWindow())) { _dessus = false; Ordre(new IntPtr(-2)); Bas_(); }
     }
 }
 
@@ -103,7 +106,7 @@ static class Plan
         }
         _t = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) }; _t.Tick += (_, _) => Seconde(); _t.Start(); _vite = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(420) }; _vite.Tick += (_, _) => { _vite.Stop(); Relire(); };
         _g = new[] { Environment.SpecialFolder.DesktopDirectory, Environment.SpecialFolder.CommonDesktopDirectory }.Select(d => Guetter(Environment.GetFolderPath(d))).ToArray();
-        _p = (k, ev, h, obj, ch, th, tm) => { if (obj == 0) Ranger(); }; _h = SetWinEventHook(3, 3, IntPtr.Zero, _p, 0, 0, 0); SystemEvents.DisplaySettingsChanged += Ecrans; Relire();
+        _p = (k, ev, h, obj, ch, th, tm) => { if (obj != 0) return; Ranger(); if (Classe(h) is "Progman" or "WorkerW") foreach (int ms in new[] { 40, 150, 400 }) Task.Delay(ms).ContinueWith(_ => Application.Current?.Dispatcher.BeginInvoke(Ranger)); }; _h = SetWinEventHook(3, 3, IntPtr.Zero, _p, 0, 0, 0); SystemEvents.DisplaySettingsChanged += Ecrans; Relire();
     }
     static void Vider() { foreach (var f in _f) f.Close(); _f.Clear(); Tous.Clear(); Widgets.Arreter(); Vivant.Arreter(); }
     static void Ecrans(object s, EventArgs e) => Application.Current?.Dispatcher.BeginInvoke(() => { if (!_actif) return; _pret = false; Vider(); Bientot(); });
