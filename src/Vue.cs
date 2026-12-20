@@ -22,6 +22,12 @@ static class Dessin
     static readonly Typeface Gras = new(Theme.Police, FontStyles.Normal, FontWeights.Bold, FontStretches.Normal);
     static readonly Dictionary<string, (Brush b, string t)> _cat = [];
 
+    static readonly Dictionary<Color, (Brush dos, Brush dev)> _teintes = [];
+    public static void Dossier(DrawingContext dc, Rect r, Color? c)
+    {
+        if (c is not { } t) { Dossier(dc, r); return; } if (!_teintes.TryGetValue(t, out var b)) { b = (new SolidColorBrush(Mele(t, Colors.Black, .38)), new LinearGradientBrush(Mele(t, Colors.White, .22), Mele(t, Colors.Black, .06), 90)); b.dos.Freeze(); b.dev.Freeze(); lock (_teintes) _teintes[t] = b; }
+        double s = Math.Min(r.Width / 48, r.Height / 44); dc.PushTransform(new MatrixTransform(s, 0, 0, s, r.X + (r.Width - 48 * s) / 2, r.Y + (r.Height - 44 * s) / 2)); dc.DrawGeometry(b.dos, null, Dos); dc.DrawGeometry(b.dev, null, Devant); dc.Pop();
+    }
     public static void Dossier(DrawingContext dc, Rect r)
     {
         var a = Theme.Ton;
@@ -32,9 +38,9 @@ static class Dessin
         double s = Math.Min(r.Width / 48, r.Height / 44); dc.PushTransform(new MatrixTransform(s, 0, 0, s, r.X + (r.Width - 48 * s) / 2, r.Y + (r.Height - 44 * s) / 2));
         dc.DrawGeometry(_dos, null, Dos); dc.DrawGeometry(_dev, null, Devant); dc.Pop();
     }
-    public static ImageSource ImageDossier(int px)
+    public static ImageSource ImageDossier(int px, Color? c = null)
     {
-        var v = new DrawingVisual(); using (var dc = v.RenderOpen()) Dossier(dc, new Rect(px * .06, px * .06, px * .88, px * .88)); var b = new RenderTargetBitmap(px, px, 96, 96, PixelFormats.Pbgra32); b.Render(v); b.Freeze(); return b;
+        var v = new DrawingVisual(); using (var dc = v.RenderOpen()) Dossier(dc, new Rect(px * .06, px * .06, px * .88, px * .88), c); var b = new RenderTargetBitmap(px, px, 96, 96, PixelFormats.Pbgra32); b.Render(v); b.Freeze(); return b;
     }
     /// <summary>Feuille du thème, aux couleurs du type de fichier.</summary>
     public static ImageSource ImagePage(string f, int px)
@@ -84,7 +90,7 @@ static class Dessin
             double w = i.Width, h = i.Height, s = Math.Min(Math.Min(r.Width / w, r.Height / h), e.Photo ? 4 : 1.4); var d = new Rect(r.X + (r.Width - w * s) / 2, r.Y + (r.Height - h * s) / 2, w * s, h * s);
             if (e.Photo) { double c = r.Width > 40 ? 7 : 3; dc.PushClip(new RectangleGeometry(d, c, c)); dc.DrawImage(i, d); dc.Pop(); } else dc.DrawImage(i, d);
         }
-        else if (e.Dossier || e.VersDossier) Dossier(dc, r);
+        else if (e.Dossier || e.VersDossier) Dossier(dc, r, e.Dossier ? Teintes.De(e.Chemin) : null);
         else Page(dc, r, e.Ext);
     }
 }

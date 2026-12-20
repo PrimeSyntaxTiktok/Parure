@@ -95,8 +95,12 @@ static class Mesures
     static string Court(string s) => (s ?? "Processeur").Replace("AMD ", "").Replace("Intel(R) Core(TM) ", "").Replace("NVIDIA GeForce ", "").Split(" 8-Core")[0].Split(" CPU")[0].Trim();
     public static string NomGpu => Court(Natif.GpuNom());
     static void Mettre(List<double> l, double v) { l.Add(v); if (l.Count > N) l.RemoveAt(0); }
+    static long _vu;
+    /// <summary>Relève seulement si personne ne vient de le faire (en jeu, la barre est cachée et ne relève plus rien).</summary>
+    public static void Frais() { if (Environment.TickCount64 - _vu > 950) Relever(); }
     public static void Relever()
     {
+        _vu = Environment.TickCount64;
         Mettre(Cpu, Natif.Cpu()); GpuVal = Natif.Gpu(); if (GpuVal is { } g) Mettre(Gpu, g);
         var m = new MEM { cb = (uint)Marshal.SizeOf<MEM>() }; GlobalMemoryStatusEx(ref m);
         RamTotal = m.total / 1073741824.0; RamGo = (m.total - m.libre) / 1073741824.0; Mettre(Ram, m.charge);
@@ -197,11 +201,11 @@ static class Clavier
     static uint _fil; static IntPtr _h; static Proc _p; static bool _win, _seul, _tab;
     /// <summary>0 = menu, sinon la lettre du raccourci ; 0x100 et plus : fenêtres (Alt+Tab).</summary>
     public static event Action<uint> Demande;
-    public const uint Suivante = 0x100, Precedente = 0x101, Lacher = 0x102, Annuler = 0x103, Toutes = 0x104, Eteindre = 0x105, Bureaux = 0x106, LoupeFin = 0x107, MenuTitre = 0x108;
+    public const uint Suivante = 0x100, Precedente = 0x101, Lacher = 0x102, Annuler = 0x103, Toutes = 0x104, Eteindre = 0x105, Bureaux = 0x106, LoupeFin = 0x107, MenuTitre = 0x108, Ecran = 0x109, Rouvrir = 0x10A;
     /// <summary>La touche Windows sert à autre chose (souris) : la relâcher n'ouvre pas le menu.</summary>
     public static void Servi() => _seul = false;
     static bool A(string id) => Atelier.Est(id);
-    static string Element(uint vk) => vk switch { 0x41 or 0x4E => "centre", 0x53 or 0x58 => "menu", 0x45 => "fichiers", 0x52 => "executer", 0x09 => A("bureaux") ? "bureaux" : "alttab", 0xBB or 0x6B or 0xBD or 0x6D => "loupe", 0x36 when Loupe.Active => "loupe", 0x56 => "presse", 0xBE => "emoji", 0x49 => "parametres", 0x50 => "projeter", 0x25 or 0x26 or 0x27 or 0x28 => "ancrage", _ => null };
+    static string Element(uint vk) => vk switch { 0x41 or 0x4E => "centre", 0x53 or 0x58 => "menu", 0x45 => "fichiers", 0x52 => "executer", 0x09 => A("bureaux") ? "bureaux" : "alttab", 0xBB or 0x6B or 0xBD or 0x6D => "loupe", 0x36 when Loupe.Active => "loupe", 0x56 => "presse", 0xBE => "emoji", 0x49 => "parametres", 0x50 => "projeter", 0x47 => "jeu", 0x25 or 0x26 or 0x27 or 0x28 => "ancrage", _ => null };
     static bool Bas(int k) => GetAsyncKeyState(k) < 0;
 
     public static void Demarrer()
@@ -236,6 +240,8 @@ static class Clavier
                     bool seul = _seul; _seul = false; bool fl = k.vk is >= 0x25 and <= 0x28 or 0xBB or 0x6B or 0xBD or 0x6D or 0x36;
                     if (k.vk == 0x1B && Loupe.Active) { Natif.FinWin(0); Demande?.Invoke(LoupeFin); return 1; }
                     if (k.vk == 0x53 && Bas(0x10) && !Bas(0x11) && A("capture")) { Natif.FinWin(0); Demande?.Invoke(0x2C); return 1; }
+                    if (k.vk == 0x4F && Bas(0x11) && !Bas(0x12) && A("clavier")) { Natif.FinWin(0); Demande?.Invoke(Ecran); return 1; }
+                    if (k.vk == 0x54 && Bas(0x10) && !Bas(0x11) && !Bas(0x12) && A("rouvrir")) { Natif.FinWin(0); Demande?.Invoke(Rouvrir); return 1; }
                     if (Element(k.vk) is { } el && A(el) && !Bas(0x10) && !Bas(0x11) && !Bas(0x12))
                     {
                         Natif.FinWin(0); if (seul || fl) Demande?.Invoke(k.vk == 9 ? A("bureaux") ? Bureaux : Toutes : k.vk); return 1;

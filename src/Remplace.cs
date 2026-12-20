@@ -38,6 +38,7 @@ static class Remplace
         }
         if (p == null) { Rendre(h); return; }
         var u = p.ToUpperInvariant(); string but = u.Contains(PC) && u.Length < 45 || u.Contains(Accueil) || u.Contains(Rapide) ? "accueil:" : u.Contains(Corbeille) ? "corbeille:" : Directory.Exists(p) ? p : null;
+        if (but == null && Atelier.Est("archives") && File.Exists(p) && Archives.Ext.Contains(Path.GetExtension(p).ToLowerInvariant())) { Outils.Prendre(p); PostMessage(h, 0x10, IntPtr.Zero, IntPtr.Zero); for (int i = 0; i < 40 && IsWindow(h); i++) Thread.Sleep(50); Rendre(h); return; }
         if (but == null) { Rendre(h); return; } // panneau de configuration, telephone, reseau, archive : Windows garde la main
         if (Path.IsPathRooted(but)) for (int i = 0; i < 6 && choix == null; i++) { try { foreach (dynamic s in vue.SelectedItems()) { choix = s.Path; break; } } catch { } if (choix == null) Thread.Sleep(40); }
         Fichiers.Ouvrir(but, choix); PostMessage(h, 0x10, IntPtr.Zero, IntPtr.Zero);

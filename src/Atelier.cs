@@ -18,15 +18,18 @@ static class Atelier
         new("fichiers", "Explorateur", "Interface", true), new("notifs", "Notifications", "Interface", true), new("volume", "Volume", "Interface", true),
         new("alttab", "Alt + Tab", "Interface", true), new("executer", "Exécuter", "Interface", true), new("clicdroit", "Clic droit", "Interface", true), new("taches", "Gestionnaire", "Interface", true),
         new("bureaux", "Vue des bureaux", "Fenêtres", true), new("titre", "Menu des fenêtres", "Fenêtres", true), new("deplacer", "Déplacer partout", "Fenêtres", true), new("dialogues", "Boîtes de message", "Fenêtres", true),
+        new("menus", "Menus des apps", "Fenêtres", true), new("infobulles", "Infobulles", "Fenêtres", true), new("ouvrir", "Choix de fichier", "Fenêtres", true), new("bloque", "App bloquée", "Fenêtres", true), new("places", "Places des fenêtres", "Fenêtres", true), new("rouvrir", "Rouvrir une app", "Fenêtres", true),
         new("bureau", "Bureau", "Espace de travail", true), new("widgets", "Widgets", "Espace de travail", true, "bureau"), new("ancrage", "Ancrage", "Espace de travail", true), new("projeter", "Projeter", "Espace de travail", true),
         new("temoin", "Témoins du clavier", "Espace de travail", true), new("accueil", "Accueil", "Espace de travail", true), new("veille", "Écran de veille", "Espace de travail", true), new("arret", "Arrêt et veille", "Espace de travail", true),
         new("ilot", "Îlot", "Espace de travail", true), new("vivant", "Fond animé", "Espace de travail", true, "bureau"), new("etagere", "Étagère", "Espace de travail", true), new("coins", "Coins actifs", "Espace de travail", true),
         new("parametres", "Paramètres", "Outils", true), new("presse", "Presse-papiers", "Outils", true), new("emoji", "Emojis", "Outils", true), new("capture", "Capture d'écran", "Outils", true),
         new("images", "Images", "Outils", true), new("lecteur", "Lecteur", "Outils", true), new("notes", "Notes", "Outils", true), new("calc", "Calculatrice", "Outils", true), new("proprietes", "Propriétés", "Outils", true), new("copie", "Copie", "Outils", true),
         new("apercu", "Aperçu rapide", "Outils", true), new("loupe", "Loupe", "Outils", true), new("horloge", "Horloge", "Outils", true), new("cles", "Clés USB", "Outils", true),
+        new("jeu", "Barre de jeu", "Outils", true), new("clavier", "Clavier à l'écran", "Outils", true), new("archives", "Archives", "Outils", true),
         new("couleurs", "Couleurs et fenêtres", "Apparence", true), new("pointeurs", "Pointeurs", "Apparence", false), new("icones", "Dossiers et icônes", "Apparence", false),
         new("sons", "Sons", "Apparence", false), new("fond", "Fond d'écran", "Apparence", false), new("verrou", "Verrouillage", "Apparence", false),
         new("police", "Police", "Apparence", false), new("types", "Icônes des fichiers", "Apparence", false), new("terminal", "Terminal", "Apparence", false),
+        new("teintes", "Dossiers colorés", "Apparence", false), new("nuit", "Lumière du soir", "Apparence", true), new("souris", "Effets de souris", "Apparence", true),
     ];
     public const string Nom = "Parure", Ancien = "Atelier"; // nom public, et celui des versions 0.5.0 à 0.6.3
     public static readonly bool Isole = !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("BARRE_DATA"));

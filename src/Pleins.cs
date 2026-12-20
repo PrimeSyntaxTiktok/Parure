@@ -97,7 +97,8 @@ static class Veille
     }
     /// <summary>Quelques images par seconde suffisent pour un mouvement aussi lent.</summary>
     static void Glisser(TranslateTransform t, DependencyProperty p, double v) { var a = new DoubleAnimation(v, TimeSpan.FromSeconds(19)); Timeline.SetDesiredFrameRate(a, 6); t.BeginAnimation(p, a); }
-    public static bool Active => _l.Count > 0;
+    public static bool Active => _l.Count > 0; /// <summary>La barre vient de se redessiner : l'écran de veille repasse devant.</summary>
+    public static void Dessus() { foreach (var p in _l) SetWindowPos(p.H, new IntPtr(-1), 0, 0, 0, 0, 0x13); }
     static void Fermer() { _h?.Stop(); var l = _l; _l = []; foreach (var p in l) p.Partir(260); }
 }
 

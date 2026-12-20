@@ -117,7 +117,7 @@ static class Maj
 /// <summary>Copies des réglages : avant chaque mise à jour et chaque jour, les quinze dernières.</summary>
 static class Sauvegarde
 {
-    static readonly string[] Quoi = ["reglages.json", "elements.json", "groupes.json", "widgets.json", "fichiers.json", "emojis.json", "executer.json", "horloge.json", "etagere.json"];
+    static readonly string[] Quoi = ["reglages.json", "elements.json", "groupes.json", "widgets.json", "fichiers.json", "emojis.json", "executer.json", "horloge.json", "etagere.json", "teintes.json"];
     public static string Dos { get { var d = Path.Combine(Dossier.Chemin, "sauvegardes"); Directory.CreateDirectory(d); return d; } }
     const string Forme = "yyyy-MM-dd HH-mm-ss";
     public static List<(DateTime t, string f)> Liste() => Directory.GetFiles(Dos, "*.zip").Select(f => (ok: DateTime.TryParseExact(Path.GetFileNameWithoutExtension(f), Forme, null, System.Globalization.DateTimeStyles.None, out var t), t, f)).Where(x => x.ok).OrderByDescending(x => x.t).Select(x => (x.t, x.f)).ToList();

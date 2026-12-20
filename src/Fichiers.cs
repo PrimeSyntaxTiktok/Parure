@@ -512,6 +512,7 @@ class Exploreur : Window
     void Epingler(string p) { var l = Fichiers.M.Epingles; if (l.RemoveAll(x => Coquille.Pareil(x, p)) == 0) l.Add(p); Fichiers.M.Enregistrer(); foreach (var f in Fichiers.Ouvertes) { f.Cote(); if (f.Page.Chemin == "accueil:") f.Page.Actualiser(); } }
     static bool EstEpingle(string p) => Fichiers.M.Epingles.Any(x => Coquille.Pareil(x, p));
     /// <summary>Menu complet d'un élément montré hors de la liste : accueil, colonne de gauche, chemin.</summary>
+    void Teinte() { Cote(); foreach (var p in _pages) p.V.Redessiner(); }
     public void MenuDe(string p, Action court)
     {
         bool d = Directory.Exists(p), racine = p.Length <= 3; if (!d && !File.Exists(p)) { court(); return; } var pt = Souris(); List<string> l = [p];
@@ -519,7 +520,7 @@ class Exploreur : Window
         v["open"] = () => { if (d) Page.Aller(p); else OuvrirElem(Elem.De(new FileInfo(p))); }; v["copy"] = () => Coquille.Copier(l, false); v["copyaspath"] = () => Texte0(p); if (d) v["paste"] = () => Coller(p); if (!racine) { v["cut"] = () => Coquille.Copier(l, true); v["delete"] = () => Faire(async () => { if (d && await Question.Poser($"Supprimer « {Coquille.NomAffiche(p)} » ?", null, "Supprimer", "Annuler") != 0) return; await Coquille.Supprimer(H, l, false); Cote(); Page.Actualiser(); }); }
         v["rename"] = () => { string ext = !d && Path.GetExtension(p).ToLowerInvariant() is ".lnk" or ".url" ? Path.GetExtension(p) : ""; string nom = racine ? new DriveInfo(p).VolumeLabel : Path.GetFileName(p); Saisie.Demander("Renommer", nom[..^ext.Length], pt, async n => { if (racine) new DriveInfo(p).VolumeLabel = n; else { var x = await Coquille.Renommer(H, p, n + ext); int i = Fichiers.M.Epingles.FindIndex(y => Coquille.Pareil(y, p)); if (i >= 0) { Fichiers.M.Epingles[i] = x; Fichiers.M.Enregistrer(); } } Cote(); Page.Actualiser(); }); };
         if (Atelier.Est("proprietes")) v["properties"] = () => Proprietes(l);
-        rp.Debut = x => { if (d) { x.Ajouter("Nouvel onglet", "onglet", () => Onglet(p)); x.Ajouter("Nouvelle fenêtre", "fenetre", () => Fichiers.Montrer(p, null)); if (!racine) x.Ajouter(EstEpingle(p) ? "Détacher" : "Épingler dans l'explorateur", "epingle", () => Epingler(p)); } else x.Ajouter("Ouvrir l'emplacement", "dossier", () => Page.Aller(Path.GetDirectoryName(p), [p])); };
+        rp.Debut = x => { if (d) { x.Ajouter("Nouvel onglet", "onglet", () => Onglet(p)); x.Ajouter("Nouvelle fenêtre", "fenetre", () => Fichiers.Montrer(p, null)); if (!racine) x.Ajouter(EstEpingle(p) ? "Détacher" : "Épingler dans l'explorateur", "epingle", () => Epingler(p)); Teintes.Menu(x, p, Teinte); } else x.Ajouter("Ouvrir l'emplacement", "dossier", () => Page.Aller(Path.GetDirectoryName(p), [p])); };
         MenuComplet.Ouvrir(pt, l, rp, court);
     }
     public void MenuEpingle(string p) { var m = new MenuF(); m.Ajouter("Ouvrir dans un nouvel onglet", "onglet", () => Onglet(p)); m.Ajouter("Ouvrir dans une nouvelle fenêtre", "fenetre", () => Fichiers.Montrer(p, null)); m.Ligne(); m.Ajouter("Détacher", "epingle", () => Epingler(p)); m.Ajouter("Propriétés", "info", () => Coquille.Windows(H, [p], 0, 0, "properties")); m.Ouvrir(Souris()); }
@@ -543,7 +544,7 @@ class Exploreur : Window
         if (c.Count == 1)
         {
             var e1 = c[0]; rp.Verbes["open"] = () => OuvrirElem(e1); rp.Verbes["rename"] = () => Page.V.Renommer(e1); if (e1.Dossier) rp.Verbes["paste"] = () => Coller(e1.Chemin);
-            rp.Debut = x => { if (e1.Dossier) { x.Ajouter("Nouvel onglet", "onglet", () => Onglet(e1.Chemin)); x.Ajouter("Nouvelle fenêtre", "fenetre", () => Fichiers.Montrer(e1.Chemin, null)); x.Ajouter(EstEpingle(e1.Chemin) ? "Détacher" : "Épingler dans l'explorateur", "epingle", () => Epingler(e1.Chemin)); } else if (Page.Cherche != "") x.Ajouter("Ouvrir l'emplacement", "dossier", () => Page.Aller(Path.GetDirectoryName(e1.Chemin), [e1.Chemin])); };
+            rp.Debut = x => { if (e1.Dossier) { x.Ajouter("Nouvel onglet", "onglet", () => Onglet(e1.Chemin)); x.Ajouter("Nouvelle fenêtre", "fenetre", () => Fichiers.Montrer(e1.Chemin, null)); x.Ajouter(EstEpingle(e1.Chemin) ? "Détacher" : "Épingler dans l'explorateur", "epingle", () => Epingler(e1.Chemin)); Teintes.Menu(x, e1.Chemin, Teinte); } else if (Atelier.Est("archives") && Archives.Ext.Contains(e1.Ext)) x.Ajouter("Extraire ici", "archive", () => Faire(async () => { var n = await Archives.Tout(e1.Chemin); if (n != null) Apres([n]); })); else if (Page.Cherche != "") x.Ajouter("Ouvrir l'emplacement", "dossier", () => Page.Aller(Path.GetDirectoryName(e1.Chemin), [e1.Chemin])); };
         }
         MenuComplet.Ouvrir(pt, l, rp, () => MenuCourt(pt)); return;
     }

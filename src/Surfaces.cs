@@ -48,7 +48,7 @@ static class Bulles
         if (!v) { UnhookWinEvent(_h); UnhookWinEvent(_h2); _t.Stop(); foreach (var b in _l.ToList()) b.Fermer(); Rendre(); return; }
         _premier = true; Cacher();
         _p = (k, ev, h, obj, ch, th, tm) => { if (obj != 0 || !EstBulle(h)) return; Cacher(); _ = Relever(); }; _h = SetWinEventHook(0x8002, 0x8002, IntPtr.Zero, _p, 0, 0, 0); _h2 = SetWinEventHook(0x8018, 0x8018, IntPtr.Zero, _p, 0, 0, 0);
-        _t = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(900) }; _t.Tick += (_, _) => { Cacher(); _ = Relever(); }; _t.Start();
+        _t = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(900) }; int n = 0; _t.Tick += (_, _) => { Cacher(); if (++n % 5 == 0) _ = Relever(); }; _t.Start(); // la bulle de Windows prévient déjà : la liste complète coûte cher à relire
     }
     static IntPtr Trouver() { for (var h = IntPtr.Zero; (h = FindWindowEx(IntPtr.Zero, h, Cls, null)) != IntPtr.Zero;) if (EstBulle(h)) return h; return IntPtr.Zero; }
     static void Cacher()

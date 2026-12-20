@@ -25,11 +25,11 @@ static class Avis
                 if (a != UserNotificationListenerAccessStatus.Allowed) { _refus = true; Dossier.Journal("notifications : acces " + a); return; }
                 _l = l;
             }
-            var r = new List<Un>();
+            var r = new List<Un>(); var deja = Tous.ToDictionary(a => a.Id); // une notification déjà lue ne change plus
             foreach (var n in await _l.GetNotificationsAsync(NotificationKinds.Toast))
                 try
                 {
-                    string app = "", id = null; try { id = n.AppInfo.AppUserModelId; app = n.AppInfo.DisplayInfo.DisplayName; } catch { }
+                    if (deja.TryGetValue(n.Id, out var connu) && connu.Quand == n.CreationTime.LocalDateTime) { r.Add(connu); continue; } string app = "", id = null; try { id = n.AppInfo.AppUserModelId; app = n.AppInfo.DisplayInfo.DisplayName; } catch { }
                     var t = n.Notification.Visual.GetBinding(KnownNotificationBindings.ToastGeneric)?.GetTextElements().Select(x => x.Text?.Trim()).Where(x => !string.IsNullOrEmpty(x)).ToList() ?? [];
                     if (t.Count == 0 && app == "") continue;
                     r.Add(new Un(n.Id, id, app, t.FirstOrDefault() ?? app, string.Join("\n", t.Skip(1)), n.CreationTime.LocalDateTime));

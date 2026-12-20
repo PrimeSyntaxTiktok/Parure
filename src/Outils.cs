@@ -36,7 +36,7 @@ static class Outils
             if (b is "notepad" or "notepad.exe" || b.StartsWith("microsoft.windowsnotepad_")) { if (!Atelier.Est("notes")) return false; Lancer("--notes"); return true; }
             if (b is "taskmgr" or "taskmgr.exe") { if (!Atelier.Est("taches")) return false; Lancer("--taches"); return true; }
             if (b is "explorer" or "explorer.exe" && Remplace.Actif) { Fichiers.Ouvrir("accueil:"); return true; }
-            if (!File.Exists(f)) return false; var x = Path.GetExtension(b);
+            if (!File.Exists(f)) return false; var x = Path.GetExtension(b); if (Archives.Ext.Contains(x)) { if (!Atelier.Est("archives")) return false; Lancer("--archive", f); return true; }
             var (id, arg) = Images.Contains(x) ? ("images", "--image") : Textes.Contains(x) ? ("notes", "--notes") : Medias.Contains(x) ? ("lecteur", "--lecteur") : (null, null);
             if (id == null || !Atelier.Est(id) || id == "notes" && new FileInfo(f).Length > 12_000_000) return false; Lancer(arg, f); return true;
         }
@@ -59,7 +59,7 @@ static class Outils
     public static int Principal(string[] a)
     {
         var app = new Application { ShutdownMode = ShutdownMode.OnLastWindowClose }; SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext(app.Dispatcher)); app.DispatcherUnhandledException += (_, e) => { Dossier.Journal(a[0] + " : " + e.Exception); e.Handled = true; }; Theme.Choisir(Config.Charger().Couleur); Coquille.MenusSombres();
-        string f = a.Length > 1 ? a[1] : null; Window w = a[0] switch { "--parametres" => new Parametres(f), "--image" => new VueImage(f), "--notes" => new Notes(f), "--calc" => new Calc(), "--lecteur" => new Lecteur(f), "--proprietes" => new Proprietes(a[1..]), "--horloge" => new Reveil(f), _ => null };
+        string f = a.Length > 1 ? a[1] : null; Window w = a[0] switch { "--parametres" => new Parametres(f), "--image" => new VueImage(f), "--notes" => new Notes(f), "--calc" => new Calc(), "--lecteur" => new Lecteur(f), "--proprietes" => new Proprietes(a[1..]), "--horloge" => new Reveil(f), "--archive" => new VueArchive(f), _ => null };
         if (w == null) return 1; w.Loaded += (_, _) => { PremierPlan(new WindowInteropHelper(w).Handle); w.Activate(); }; return app.Run(w);
     }
 }

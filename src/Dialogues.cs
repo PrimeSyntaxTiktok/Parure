@@ -33,13 +33,13 @@ static class Dialogues
     }
     /// <summary>Rend visibles les boîtes cachées ; sert aussi au gardien.</summary>
     public static void Rendre() => EnumWindows((h, _) => { if (GetProp(h, Marque) != IntPtr.Zero) Montrer(h); return true; }, IntPtr.Zero);
-    static void Montrer(IntPtr h) { RemoveProp(h, Marque); SetLayeredWindowAttributes(h, 0, 255, 2); SetLong(h, -20, new IntPtr(GetLong(h, -20).ToInt64() & ~0x80000L)); }
-    static bool Cacher(IntPtr h)
+    internal static void Montrer(IntPtr h) { RemoveProp(h, Marque); SetLayeredWindowAttributes(h, 0, 255, 2); SetLong(h, -20, new IntPtr(GetLong(h, -20).ToInt64() & ~0x80000L)); }
+    internal static bool Cacher(IntPtr h)
     {
         long ex = GetLong(h, -20).ToInt64(); if ((ex & 0x80000) != 0) return false; SetLong(h, -20, new IntPtr(ex | 0x80000)); if ((GetLong(h, -20).ToInt64() & 0x80000) == 0) return false; // app en administrateur : Windows garde la main
         SetProp(h, Marque, 1); if (SetLayeredWindowAttributes(h, 0, 0, 2)) return true; Montrer(h); return false;
     }
-    static string Lire(IntPtr h) { var s = new StringBuilder(8192); return SendMessageTimeout(h, 0x0D, new IntPtr(8192), s, 2, 250, out _) == IntPtr.Zero ? null : s.ToString(); }
+    internal static string Lire(IntPtr h) { var s = new StringBuilder(8192); return SendMessageTimeout(h, 0x0D, new IntPtr(8192), s, 2, 250, out _) == IntPtr.Zero ? null : s.ToString(); }
     static readonly Dictionary<IntPtr, string> _ic = new() { [LoadIcon(0, 32513)] = "erreur", [LoadIcon(0, 32514)] = "question", [LoadIcon(0, 32515)] = "attention", [LoadIcon(0, 32516)] = "info" };
     /// <summary>Contenu d'une vraie boîte de message (texte, icône et boutons standards) ; null pour toute autre fenêtre.</summary>
     public static Boite Analyser(IntPtr h)

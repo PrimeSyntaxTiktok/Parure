@@ -22,6 +22,8 @@ static partial class Apparence
         {
             case "police": Police(); break;
             case "types": Types(); break;
+            case "teintes": Barre.Teintes.Poser(); break;
+            case "jeu": Sauve.Poser(id, @"Software\Microsoft\Windows\CurrentVersion\GameDVR", "AppCaptureEnabled", 0); Sauve.Poser(id, @"Software\Microsoft\GameBar", "UseNexusForGameBarEnabled", 0); break;
             case "terminal": Terminal(); break;
             case "ancrage": foreach (var n in new[] { "EnableSnapBar", "EnableSnapAssistFlyout" }) Sauve.Poser(id, @"Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced", n, 0); break;
             case "cles": Sauve.Poser(id, @"Software\Microsoft\Windows\CurrentVersion\Explorer\AutoplayHandlers", "DisableAutoplay", 1); break;
@@ -35,7 +37,8 @@ static partial class Apparence
             case "police": Sauve.Rendre(id); if (!Atelier.Isole) { foreach (var f in Polices()) while (RemoveFontResourceExW(f, 0, IntPtr.Zero)) { } Mesures(); } break;
             case "types": Sauve.Rendre(id); if (!Atelier.Isole) SHChangeNotify(0x08000000, 0, IntPtr.Zero, IntPtr.Zero); break;
             case "terminal": Sauve.Rendre(id); TerminalOrigine(); break;
-            case "ancrage" or "capture" or "cles": Sauve.Rendre(id); break;
+            case "teintes": Barre.Teintes.Rendre(); break;
+            case "ancrage" or "capture" or "cles" or "jeu": Sauve.Rendre(id); break;
         }
     }
 

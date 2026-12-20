@@ -198,7 +198,7 @@ static class Natif
         foreach (var k in vk) l.Add(new INPUT { type = 1, extra = Marque, vk = k, flags = Etendue(k) });
         foreach (var k in vk.Reverse()) l.Add(new INPUT { type = 1, extra = Marque, vk = k, flags = 2 | Etendue(k) });
         SendInput((uint)l.Count, l.ToArray(), Marshal.SizeOf<INPUT>());
-        static uint Etendue(ushort k) => k is 0x5B or 0x5C ? 1u : 0u;
+        static uint Etendue(ushort k) => k is 0x5B or 0x5C or (>= 0x21 and <= 0x28) or 0x2D or 0x2E ? 1u : 0u;
     }
 
     /* processus independant (parent : l'explorateur), qui survit meme si toute l'app est tuee */
