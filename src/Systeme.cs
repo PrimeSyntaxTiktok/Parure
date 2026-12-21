@@ -43,6 +43,9 @@ public class Config
     public bool MajAuto { get; set; } = true;
     public bool Escamote { get; set; } = true;
     public bool IlotJeu { get; set; } = true;
+    public int Arrondi { get; set; } = 16;
+    public bool HaloLarge { get; set; }
+    public bool SurvolDevant { get; set; }
     public List<string> Coins { get; set; } = ["bureaux", "", "", "bureau"];
     public string Vivant { get; set; } = "vagues";
     public string VivantVideo { get; set; }

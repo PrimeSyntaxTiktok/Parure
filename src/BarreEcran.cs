@@ -169,6 +169,13 @@ class BarreEcran : Couche
         _glisse.BeginAnimation(TranslateTransform.YProperty, a);
     }
     public bool Rentree => _rentree;
+    /// <summary>Bouton de l'app qui tient cette fenêtre, en pixels de l'écran, si la barre est visible.</summary>
+    public Rect? Ou(IntPtr h)
+    {
+        if (Cachee || _rentree || !IsVisible) return null;
+        foreach (var b in _apps.Children.OfType<BoutonApp>()) if (b.IsVisible && b.A?.Fenetres.Any(f => f.H == h) == true) return new Rect(b.PointToScreen(new Point(0, 0)), b.PointToScreen(new Point(b.ActualWidth, b.ActualHeight)));
+        return null;
+    }
 
     public void Apps(List<App1> liste, IntPtr active, HashSet<IntPtr> appels)
     {

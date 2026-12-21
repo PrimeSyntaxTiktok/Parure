@@ -33,6 +33,8 @@ static class Atelier
         new("sons", "Sons", "Apparence", false), new("fond", "Fond d'écran", "Apparence", false), new("verrou", "Verrouillage", "Apparence", false),
         new("police", "Police", "Apparence", false), new("types", "Icônes des fichiers", "Apparence", false), new("terminal", "Terminal", "Apparence", false),
         new("teintes", "Dossiers colorés", "Apparence", false), new("nuit", "Lumière du soir", "Apparence", true), new("souris", "Effets de souris", "Apparence", true), new("epure", "Windows sans pub", "Apparence", false), new("reactif", "Réactivité", "Apparence", false),
+        new("arrondis", "Écrans arrondis", "Apparence", true), new("halo", "Halo lumineux", "Fenêtres", true), new("envol", "Animations", "Fenêtres", true),
+        new("finitions", "Sélection et curseur", "Apparence", true), new("survol", "Focus au survol", "Fenêtres", true), new("prive", "Micro et caméra", "Espace de travail", true),
     ];
     public const string Nom = "Parure", Ancien = "Atelier"; // nom public, et celui des versions 0.5.0 à 0.6.3
     public static readonly bool Isole = !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("BARRE_DATA"));

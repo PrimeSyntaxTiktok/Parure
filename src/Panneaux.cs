@@ -132,6 +132,9 @@ class Reglages : Panneau
         Choix("Taille", [("Compacte", "52"), ("Normale", "64"), ("Grande", "76")], c.Taille.ToString(), v => c.Taille = int.Parse(v));
         Choix("Masquage", [("Jamais", "0"), ("Automatique", "1")], c.Escamote ? "1" : "0", v => c.Escamote = v == "1");
         if (Atelier.Est("ilot")) Choix("Îlot en jeu", [("Caché", "0"), ("Visible", "1")], c.IlotJeu ? "1" : "0", v => { c.IlotJeu = v == "1"; Ilot.Jeu = c.IlotJeu; }, false);
+        if (Atelier.Est("arrondis")) Choix("Coins d'écran", [("Discrets", "10"), ("Moyens", "16"), ("Marqués", "26")], c.Arrondi.ToString(), v => { c.Arrondi = int.Parse(v); Arrondis.Rayon = c.Arrondi; Arrondis.Regler(true); }, false);
+        if (Atelier.Est("halo")) Choix("Halo", [("Fin", "0"), ("Large", "1")], c.HaloLarge ? "1" : "0", v => { c.HaloLarge = v == "1"; Halo.Large = c.HaloLarge; Halo.Regler(true); }, false);
+        if (Atelier.Est("survol")) Choix("Fenêtre survolée", [("Reste derrière", "0"), ("Passe devant", "1")], c.SurvolDevant ? "1" : "0", v => { c.SurvolDevant = v == "1"; Survole.Devant = c.SurvolDevant; Survole.Regler(true); }, false);
         Titre("Opacité");
         var g = new DockPanel(); var val = Theme.Texte(c.Opacite.ToString(), 14, Theme.Doux); val.Width = 40; val.TextAlignment = TextAlignment.Right; DockPanel.SetDock(val, Dock.Right); g.Children.Add(val);
         var cu = new Curseur(20, 100, c.Opacite); cu.Change += v => val.Text = v.ToString(); cu.Fini += v => { c.Opacite = v; n.Appliquer(true); }; g.Children.Add(cu); _p.Children.Add(g);
