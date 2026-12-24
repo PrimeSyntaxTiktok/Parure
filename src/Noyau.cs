@@ -99,7 +99,7 @@ class Noyau(bool essai)
                 case Clavier.Suivante: Bascule.Avancer(1); break; case Clavier.Precedente: Bascule.Avancer(-1); break; case Clavier.Lacher: Bascule.Lacher(); break; case Clavier.Annuler: Bascule.Annuler(); break; case Clavier.Toutes: Bascule.Avancer(1, true); break;
                 case 0x47: FermerPanneaux(); BarreJeu.Basculer(); break; case Clavier.Ecran: ClavierEcran.Basculer(); break; case Clavier.Rouvrir: Ronde.Rouvrir(); break;
                 case Clavier.Aide: FermerPanneaux(); Raccourcis.Basculer(); break; case Clavier.Bord: FermerPanneaux(); Tableau.Basculer(); break; case Clavier.Sorties: FermerPanneaux(); Sortie.Basculer(); break; case Clavier.Dessine: FermerPanneaux(); Dessiner.Basculer(); break; case Clavier.Couleur: FermerPanneaux(); Pipette.Demarrer(); break; case Clavier.Mesure: FermerPanneaux(); Regle.Basculer(); break; case Clavier.Film: FermerPanneaux(); Filmer.Basculer(); break; case Clavier.Parle: Voix.Basculer(); break;
-                case Clavier.Bureaux: FermerPanneaux(); VueBureaux.Basculer(); break; case Clavier.MenuTitre: FenetreMenu.Active(); break; case Clavier.LoupeFin: Loupe.Changer(0); break; case 0xBB or 0x6B: Loupe.Changer(1); break; case 0xBD or 0x6D: Loupe.Changer(-1); break; case 0x36 when Loupe.Active: Loupe.Changer(-1); break; case >= 0x31 and <= 0x39: { FermerPanneaux(); var b = _barres.FirstOrDefault(x => x.E.Principal) ?? _barres.FirstOrDefault(); if (b?.Numero((int)k - 0x31) is { } bt) Clic(bt.A, bt, b); break; }
+                case Clavier.Bureaux: FermerPanneaux(); VueBureaux.Basculer(); break; case Clavier.MenuTitre: FenetreMenu.Active(); break; case Clavier.LoupeFin: Loupe.Changer(0); break; case 0xBB or 0x6B: Loupe.Changer(1); break; case 0xBD or 0x6D: Loupe.Changer(-1); break; case 0x36 when Loupe.Active: Loupe.Changer(-1); break; case >= 0x31 and <= 0x39: { FermerPanneaux(); var b = Ici(); if (b.Numero((int)k - 0x31) is { } bt) Clic(bt.A, bt, b); break; }
                 default: Menu(); break;
             }
         }
@@ -114,9 +114,9 @@ class Noyau(bool essai)
         E("bureau", Plan.Regler); E("veille", Veille.Regler); E("presse", PressePapiers.Regler); E("ancrage", Ancrage.Regler); Plan.Widgets_();
         Ilot.Jeu = C.IlotJeu; E("vivant", _ => Vivant.Regler()); E("dialogues", Dialogues.Regler); E("etagere", Etagere.Regler); E("loupe", Loupe.Regler); E("horloge", Horloge.Regler); E("coins", Coins.Regler); E("cles", Cles.Regler); E("ilot", Ilot.Regler); Gestes.Regler(Atelier.Est("titre"), Atelier.Est("deplacer"), Atelier.Est("roue")); E("boutons", Boutons.Regler); E("onglets", Grappe.Regler); E("appareils", Appareils.Regler); E("dessiner", Dessiner.Regler); E("filmer", Filmer.Regler); Tableau.Action_ = Demande;
         E("menus", Classiques.Menus); E("infobulles", Classiques.Infobulles); E("ouvrir", Choisir.Regler); E("bloque", Ronde.Bloque); E("places", Ronde.Places); E("rouvrir", Ronde.Rouvrir_); E("jeu", BarreJeu.Regler); E("clavier", ClavierEcran.Regler); E("nuit", Nuit.Regler); E("souris", Souris1.Regler);
-        Arrondis.Rayon = C.Arrondi; Halo.Large = C.HaloLarge; Survole.Devant = C.SurvolDevant; Envol.Bouton = h => _barres.Select(b => b.Ou(h)).FirstOrDefault(x => x != null);
+        Arrondis.Rayon = C.Arrondi; Halo.Large = C.HaloLarge; Survole.Devant = C.SurvolDevant; Envol.Bouton = h => _barres.OrderBy(b => b.E.H == MonitorFromWindow(h, 2) ? 0 : 1).Select(b => b.Ou(h)).FirstOrDefault(x => x != null);
         E("arrondis", Arrondis.Regler); E("halo", Halo.Regler); E("envol", Envol.Regler); E("finitions", Finitions.Regler); E("survol", Survole.Regler); E("prive", Prive.Regler);
-        Coins.Panneau = a => { if (a == "menu") Menu(); else if (a == "centre") Centre(); else if (a == "calendrier") Calendrier(); };
+        Coins.Panneau = a => { if (a == "menu") Menu(Principale); else if (a == "centre") Centre(Principale); else if (a == "calendrier") Calendrier(Principale); };
         if (new[] { "menu", "centre", "fichiers", "executer", "alttab", "volume", "taches", "presse", "emoji", "capture", "parametres", "projeter", "temoin", "calc", "ancrage", "arret", "bureaux", "titre", "loupe", "jeu", "clavier", "rouvrir", "chiffres", "raccourcis", "sortie", "tableau", "dessiner", "pipette", "regle", "voix", "filmer" }.Any(Atelier.Est)) Clavier.Demarrer(); else Clavier.Arreter();
     }
     DispatcherTimer _relire;
@@ -134,7 +134,9 @@ class Noyau(bool essai)
     {
         if (_installe) { _icones.Stop(); _noter.Stop(); Bureau.Memoriser(false); }
         foreach (var b in _barres) b.Retirer();
-        _barres = _barre ? Ecran.Tous().Select(e => new BarreEcran(this, e)).ToList() : [];
+        var ecrans = Ecran.Tous(); Ecrans = ecrans.Count; var devant = _devant?.E.H;
+        _barres = _barre ? ecrans.Where(e => e.Principal || C.Autres != "aucune").Select(e => new BarreEcran(this, e)).ToList() : [];
+        _devant = devant is { } d ? _barres.FirstOrDefault(b => b.E.H == d) : null;
         _fonds = Fonds();
         foreach (var b in _barres) b.Installer(!essai && !C.Escamote);
         if (!essai && _barre) { _installe = true; _icones.Start(); }
@@ -143,10 +145,10 @@ class Noyau(bool essai)
     static string Fonds() => string.Join("|", Ecran.Tous().Select(e => { var f = Fond.Fichier(e.Zone); return f + (f == null ? "" : System.IO.File.GetLastWriteTimeUtc(f).Ticks); }));
 
     /// <summary>Applique un réglage ; le panneau de réglages reste ouvert.</summary>
-    public void Appliquer(bool rouvrir)
+    public void Appliquer(bool rouvrir, IntPtr ou = default)
     {
         C.Enregistrer();
-        Application.Current.Dispatcher.BeginInvoke(() => { FermerPanneaux(); Refaire(); if (rouvrir) OuvrirReglages(_barres.First(b => b.E.Principal)); });
+        Application.Current.Dispatcher.BeginInvoke(() => { FermerPanneaux(); Refaire(); if (rouvrir) OuvrirReglages(_barres.FirstOrDefault(b => b.E.H == ou) ?? Principale); });
     }
     public void Couleur() => Theme.Choisir(C.Couleur);
 
@@ -155,8 +157,8 @@ class Noyau(bool essai)
         _tours++; if (_tours % 30 == 0) { Clavier.Reposer(); if (!essai) Maj.Passer(C.MajAuto, _menu is not { Ferme: false } && !_barres.Any(b => b.Cachee)); } if (!_barre) return;
         BarreWindows.Verifier(); Rafraichir();
         foreach (var b in _barres) b.Heure();
-        if (_barres.Any(b => b.E.Principal && !b.Cachee)) Mesures.Relever();
-        if (_tours % 2 == 0 && Mesures.Cpu.Count > 0 && _barres.Any(b => b.E.Principal && !b.Cachee))
+        bool mesure = _barres.Any(b => !b.Cachee && (b.E.Principal || b.Complet && !b.Rentree)); if (mesure) Mesures.Relever(); // en jeu, rien tant qu'aucune barre n'est sortie
+        if (_tours % 2 == 0 && Mesures.Cpu.Count > 0 && mesure)
         {
             foreach (var b in _barres) { b.Perf(Mesures.Cpu[^1], Mesures.GpuVal); b.Etat(); }
         }
@@ -176,7 +178,7 @@ class Noyau(bool essai)
         foreach (var b in _barres)
         {
             if (b.Cachee) continue;
-            var l = b.E.Principal ? Apps.Liste(C, fens, true) : Apps.Liste(C, fens.Where(f => MonitorFromWindow(f.H, 2) == b.E.H).ToList(), false);
+            var l = b.Complet ? Apps.Liste(C, fens, true) : Apps.Liste(C, fens.Where(f => MonitorFromWindow(f.H, 2) == b.E.H).ToList(), false);
             b.Apps(l, _active, _appels);
         }
     }
@@ -184,14 +186,14 @@ class Noyau(bool essai)
     internal static POINT? Souris; // essais
     void Bord()
     {
-        if (_fini || !_barre) return; POINT c; if (Souris is { } so) c = so; else GetCursorPos(out c); bool ouvert = _menu is { Ferme: false } || _apercu != null || _info != null || (EtatTouche(1) & 0x8000) != 0;
+        if (_fini || !_barre) return; POINT c; if (Souris is { } so) c = so; else GetCursorPos(out c); bool ouvert = _apercu != null || _info != null || (EtatTouche(1) & 0x8000) != 0;
         foreach (var b in _barres)
         {
-            if (!C.Escamote || b.E.Principal && _force) { b.Rentrer(false); continue; } if (b.Cachee) continue;
+            if (!C.Escamote || b == _devant) { b.Rentrer(false); continue; } if (b.Cachee) continue; bool ici = _menu is { Ferme: false } && _menu.Sur == b;
             var e = b.E.Zone; var z = b.Zone; int marge = (int)(14 * b.E.Echelle); bool ecran = c.X >= e.L && c.X < e.R && c.Y >= e.T && c.Y < e.B;
             bool bord = ecran && (C.Haut ? c.Y <= e.T + 1 : c.Y >= e.B - 2), sur = ecran && c.X >= z.L - marge && c.X < z.R + marge && (C.Haut ? c.Y < z.B + marge : c.Y >= z.T - marge);
-            if (b.Rentree) { if (bord || b.E.Principal && _menu is { Ferme: false }) b.Rentrer(false); continue; }
-            if (sur || ouvert) { b.Quitte = DateTime.MaxValue; continue; }
+            if (b.Rentree) { if (bord || ici) { b.Rentrer(false); b.Etat(); if (Mesures.Cpu.Count > 0) b.Perf(Mesures.Cpu[^1], Mesures.GpuVal); } continue; }
+            if (sur || ouvert || ici) { b.Quitte = DateTime.MaxValue; continue; }
             if (b.Quitte == DateTime.MaxValue) b.Quitte = DateTime.Now; else if (DateTime.Now - b.Quitte > TimeSpan.FromMilliseconds(650)) b.Rentrer(true);
         }
     }
@@ -200,15 +202,15 @@ class Noyau(bool essai)
         foreach (var b in _barres)
         {
             bool p = Apps.PleinEcran(b.E.Zone, b.Zone);
-            if (_force && b.E.Principal)
+            if (b == _devant)
             {
                 GetCursorPos(out var c); var z = b.Zone; bool souris = c.X >= z.L && c.X < z.R && c.Y >= z.T && c.Y < z.B;
                 if (p && _menu is not { Ferme: false }) RendreJeu();
                 if (p && (_menu is { Ferme: false } || (souris && GetForegroundWindow() != _jeu))) continue;
-                _force = false; if (p) RendreJeu();
+                _devant = null; if (p) RendreJeu();
             }
             if (p == b.Cachee) continue;
-            if (p) FermerPanneaux();
+            if (p && (_menu is not { Ferme: false } || _menu.Sur == b)) FermerPanneaux();
             b.Cacher(p); if (!p) Rafraichir();
         }
     }
@@ -229,7 +231,7 @@ class Noyau(bool essai)
     public void Executer(string f) { if (Remplace.Actif && System.IO.Directory.Exists(f)) { Fichiers.Ouvrir(f); return; } if (Outils.Prendre(f)) return; try { Process.Start(new ProcessStartInfo(f) { UseShellExecute = true }); } catch (Exception e) { Dossier.Journal(f + " : " + e.Message); } }
     public void Clic(App1 a, BoutonApp bt, BarreEcran b)
     {
-        if (a.Membres != null) { var r = b.Place(bt); Basculer(a.Id, (r.L + r.R) / 2, () => new DossierPanneau(this, b, a)); }
+        if (a.Membres != null) { var r = b.Place(bt); Basculer(a.Id, (r.L + r.R) / 2, () => new DossierPanneau(this, b, a), b); }
         else if (a.Fenetres.Count == 0) { FermerPanneaux(); a.Lancer(); }
         else if (a.Fenetres.Count == 1)
         {
@@ -277,9 +279,23 @@ class Noyau(bool essai)
 
     /* volets */
     BarreEcran Principale => _barres.First(b => b.E.Principal);
-    bool _force; IntPtr _jeu; // barre montree par-dessus un jeu, le temps d'un panneau
-    void Devant() { if (!Principale.Cachee) return; _jeu = GetForegroundWindow(); _force = true; Principale.Rentrer(false); Principale.Cacher(false); Principale.Etat(); Rafraichir();
-        DispatcherTimer t = null; t = Minuteur(500, () => { t.Stop(); Dossier.Journal($"ouverte par-dessus {Nom(_jeu)}, barre visible={!Principale.Cachee}, panneau={(_menu is { Ferme: false } ? _quoi : "aucun")}, premier plan={Nom(GetForegroundWindow())}"); }); t.Start(); }
+    BarreEcran _devant; IntPtr _jeu; // barre montree par-dessus un jeu, le temps d'un panneau
+    public int Ecrans { get; private set; } = 1;
+    /// <summary>Barre qui répond aux touches : celle du jeu en plein écran s'il est devant, sinon celle de l'écran où se trouve la souris.</summary>
+    BarreEcran Ici()
+    {
+        var p = Principale; if (C.Autres != "complete" || _barres.Count < 2) return p; var f = GetForegroundWindow(); GetWindowThreadProcessId(f, out var pid);
+        if (pid != Environment.ProcessId)
+        {
+            if (p.Cachee && GetWindowRect(f, out var r) && r.Contient(p.E.Zone)) return p; var m = MonitorFromWindow(f, 2);
+            if (_barres.FirstOrDefault(b => b.E.H == m && b.Cachee) is { } j && GetWindowRect(f, out r) && r.Contient(j.E.Zone)) return j;
+        }
+        POINT c; if (Souris is { } so) c = so; else GetCursorPos(out c); return _barres.FirstOrDefault(b => b.E.Zone.Contient(c.X, c.Y)) ?? p;
+    }
+    /// <summary>La même touche referme le panneau, où qu'il soit ouvert.</summary>
+    bool Refermer(string quoi, BarreEcran b) { if (b != null || _quoi != quoi || _menu is not { Ferme: false }) return false; FermerPanneaux(); return true; }
+    void Devant(BarreEcran o) { if (_devant != null && _devant != o) { _devant.Cacher(true); _devant = null; } if (!o.Cachee) return; _jeu = GetForegroundWindow(); _devant = o; o.Rentrer(false); o.Cacher(false); o.Etat(); Rafraichir();
+        DispatcherTimer t = null; t = Minuteur(500, () => { t.Stop(); Dossier.Journal($"ouverte par-dessus {Nom(_jeu)}, barre visible={!o.Cachee}, panneau={(_menu is { Ferme: false } ? _quoi : "aucun")}, premier plan={Nom(GetForegroundWindow())}"); }); t.Start(); }
     static string Nom(IntPtr h) { GetWindowThreadProcessId(h, out var p); return p == 0 ? "?" : System.IO.Path.GetFileName(Processus(p).exe ?? "?"); }
     void RendreJeu() { GetWindowThreadProcessId(GetForegroundWindow(), out var p); if ((p == 0 || p == Environment.ProcessId) && IsWindow(_jeu)) PremierPlan(_jeu); }
 
@@ -298,13 +314,13 @@ class Noyau(bool essai)
     IntPtr _menuH;
     static bool MenuWindows(IntPtr h) { GetWindowThreadProcessId(h, out var p); return p != 0 && Processus(p).exe is { } e && System.IO.Path.GetFileName(e).ToLowerInvariant() is "startmenuexperiencehost.exe" or "searchhost.exe"; }
 
-    public void MenuSysteme() { FermerPanneaux(); if (!_barre || !Atelier.Est("menu")) { Touches(0x5B, 0x58); return; } var z = Principale.Zone; MenusSys.Systeme(new Point(z.L, C.Haut ? z.B + 12 : z.T - 12)); }
-    public void Menu() { if (!Atelier.Est("menu")) { Touches(0x5B); return; } Devant(); Basculer("menu", Principale.Zone.L, () => new Demarrer(this, Principale)); }
-    public void Centre() { if (!Atelier.Est("centre")) { Touches(0x5B, 0x41); return; } Devant(); Basculer("centre", Principale.Zone.R, () => new Controle(this, Principale)); }
-    public void Calendrier() { if (!Atelier.Est("centre")) { Touches(0x5B, 0x4E); return; } Devant(); Basculer("cal", Principale.Zone.R, () => new Calendrier(this, Principale)); }
-    public void Basculer(string quoi, int x, Func<Panneau> f)
+    public void MenuSysteme(BarreEcran b = null) { FermerPanneaux(); if (!_barre || !Atelier.Est("menu")) { Touches(0x5B, 0x58); return; } var z = (b ?? Ici()).Zone; MenusSys.Systeme(new Point(z.L, C.Haut ? z.B + 12 : z.T - 12)); }
+    public void Menu(BarreEcran b = null) { if (!Atelier.Est("menu")) { Touches(0x5B); return; } if (Refermer("menu", b)) return; var o = b ?? Ici(); Devant(o); Basculer("menu", o.Zone.L, () => new Demarrer(this, o), o); }
+    public void Centre(BarreEcran b = null) { if (!Atelier.Est("centre")) { Touches(0x5B, 0x41); return; } if (Refermer("centre", b)) return; var o = b ?? Ici(); Devant(o); Basculer("centre", o.Zone.R, () => new Controle(this, o), o); }
+    public void Calendrier(BarreEcran b = null) { if (!Atelier.Est("centre")) { Touches(0x5B, 0x4E); return; } if (Refermer("cal", b)) return; var o = b ?? Ici(); Devant(o); Basculer("cal", o.Zone.R, () => new Calendrier(this, o), o); }
+    public void Basculer(string quoi, int x, Func<Panneau> f, BarreEcran b = null)
     {
-        bool meme = _quoi == quoi && _menu is { Ferme: false }; FermerPanneaux(); if (meme) return;
+        bool meme = _quoi == quoi && _menu is { Ferme: false } && (b == null || _menu.Sur == b); FermerPanneaux(); if (meme) return;
         try { _menu = f(); _quoi = quoi; _menu.Ouvrir(x, true); } catch (Exception e) { Dossier.Journal(quoi + " : " + e); }
     }
 

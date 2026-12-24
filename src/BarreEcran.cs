@@ -30,6 +30,8 @@ class BarreEcran : Couche
     double T => N.C.Taille;
     bool Ilots => N.C.Style == "ilots";
     bool Pleine => N.C.Style == "pleine";
+    /// <summary>Démarrer, recherche, mesures, icônes masquées et son : toujours sur l'écran principal, au choix sur les autres.</summary>
+    public bool Complet => E.Principal || N.C.Autres == "complete";
 
     public BarreEcran(Noyau n, Ecran e) : base(false)
     {
@@ -51,7 +53,7 @@ class BarreEcran : Couche
         int col = 0; foreach (var v in new[] { _g, _c, _d }) { Grid.SetColumn(v, col++); grille.Children.Add(v); v.SizeChanged += (_, _) => Verres(); }
 
         var droite = Rangee();
-        if (E.Principal)
+        if (Complet)
         {
             var gauche = Rangee();
             var logo = new Grid { Width = 26, Height = 26 };
@@ -59,27 +61,27 @@ class BarreEcran : Couche
             for (int i = 0; i < 4; i++) { var r = new Rectangle { Width = 10, Height = 10, RadiusX = ry[i], RadiusY = ry[i], Fill = Theme.Encre, HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(2 + i % 2 * 12, 2 + i / 2 * 12, 0, 0) }; carres.Add(r); logo.Children.Add(r); }
             var dem = new Touche(logo) { Width = bt, Height = bt };
             dem.MouseEnter += (_, _) => carres.ForEach(r => r.Fill = Theme.Accent); dem.MouseLeave += (_, _) => carres.ForEach(r => r.Fill = Theme.Encre);
-            dem.Clic += () => N.Menu(); dem.ClicDroit += () => N.MenuSysteme();
+            dem.Clic += () => N.Menu(this); dem.ClicDroit += () => N.MenuSysteme(this);
             gauche.Children.Add(dem);
             var loupe = Theme.Icone("loupe"); loupe.Stroke = Theme.Doux;
             var rech = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(14, 0, 0, 0) };
             rech.Children.Add(loupe); var tx = Theme.Texte("Rechercher", 15, Theme.Doux); tx.Margin = new Thickness(10, 0, 0, 0); rech.Children.Add(tx);
             var re = new Touche(rech) { Width = 210, Height = bt, Margin = new Thickness(4, 0, 0, 0), Repos = Theme.Plein }; re.Peindre();
-            re.Clic += () => N.Menu();
+            re.Clic += () => N.Menu(this);
             gauche.Children.Add(re);
             _g.Contenu.Children.Add(gauche);
 
             var perf = Rangee(); perf.Margin = new Thickness(14, 0, 14, 0);
             perf.Children.Add(Mesure("CPU", out _cpuT, out _cpuB));
             _gpuBloc = Mesure("GPU", out _gpuT, out _gpuB); _gpuBloc.Margin = new Thickness(16, 0, 0, 0); perf.Children.Add(_gpuBloc);
-            var tp = new Touche(perf) { Height = bt }; tp.Clic += () => N.Basculer("perf", Milieu(tp), () => new Performances(N, this)); tp.ClicMilieu += () => MenusSys.Taches(); droite.Children.Add(tp);
+            var tp = new Touche(perf) { Height = bt }; tp.Clic += () => N.Basculer("perf", Milieu(tp), () => new Performances(N, this), this); tp.ClicMilieu += () => MenusSys.Taches(); droite.Children.Add(tp);
             var ic = new Touche(Centre(Theme.Icone("haut"))) { Width = bt, Height = bt, Margin = new Thickness(4, 0, 0, 0) };
             if (N.C.Haut) { ic.Child.RenderTransformOrigin = new Point(.5, .5); ic.Child.RenderTransform = new RotateTransform(180); }
-            ic.Clic += () => N.Basculer("icones", Milieu(ic), () => new Icones(N, this));
+            ic.Clic += () => N.Basculer("icones", Milieu(ic), () => new Icones(N, this), this);
             droite.Children.Add(ic);
             var sys = Rangee(); sys.Margin = new Thickness(14, 0, 14, 0); _son.Margin = new Thickness(14, 0, 0, 0); sys.Children.Add(_reseau); sys.Children.Add(_son);
             var ts = new Touche(sys) { Height = bt, Margin = new Thickness(4, 0, 0, 0) };
-            ts.Clic += () => N.Centre(); ts.ClicMilieu += () => { Son.BasculerMuet(); Etat(); };
+            ts.Clic += () => N.Centre(this); ts.ClicMilieu += () => { Son.BasculerMuet(); Etat(); };
             ts.MouseWheel += (_, e) => { Son.Ajouter(e.Delta > 0 ? 2 : -2); Etat(); N.Info(ts, this, VolumeTexte()); };
             ts.MouseEnter += (_, _) => N.Info(ts, this, VolumeTexte()); ts.MouseLeave += (_, _) => N.FermerInfo();
             droite.Children.Add(ts);
@@ -88,7 +90,7 @@ class BarreEcran : Couche
         _heure.HorizontalAlignment = _date.HorizontalAlignment = HorizontalAlignment.Right; h.Children.Add(_heure); if (T >= 60) h.Children.Add(_date);
         _avis.Child = _avisT; _avisT.HorizontalAlignment = HorizontalAlignment.Center;
         var hr = Rangee(); hr.Children.Add(_avis); hr.Children.Add(h);
-        var th = new Touche(hr) { Height = bt, Margin = new Thickness(4, 0, 0, 0) }; th.Clic += () => { if (Atelier.Est("centre")) N.Basculer("cal", Milieu(th), () => new Calendrier(N, this)); else Touches(0x5B, 0x4E); }; droite.Children.Add(th);
+        var th = new Touche(hr) { Height = bt, Margin = new Thickness(4, 0, 0, 0) }; th.Clic += () => { if (Atelier.Est("centre")) N.Basculer("cal", Milieu(th), () => new Calendrier(N, this), this); else Touches(0x5B, 0x4E); }; droite.Children.Add(th);
         _d.Contenu.Children.Add(droite);
         _ajuste.Child = _apps; _c.Contenu.Children.Add(_ajuste);
 
@@ -97,7 +99,7 @@ class BarreEcran : Couche
         if (Ilots) foreach (var v in new[] { _g, _c, _d }) v.Style(ray, op, new Thickness(1));
         else _tout.Style(Pleine ? 0 : ray, op, Pleine ? (N.C.Haut ? new Thickness(0, 0, 0, 1) : new Thickness(0, 1, 0, 0)) : new Thickness(1));
         _tout.Visibility = Ilots ? Visibility.Collapsed : Visibility.Visible;
-        _g.Visibility = E.Principal ? Visibility.Visible : Visibility.Collapsed;
+        _g.Visibility = Complet ? Visibility.Visible : Visibility.Collapsed;
         Heure();
     }
     static StackPanel Rangee() => new() { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
@@ -117,7 +119,7 @@ class BarreEcran : Couche
         var z = E.Zone; int h = S(T), m = S(Marge), c = Pleine ? 0 : S(16);
         Zone = N.C.Haut ? new RECT { L = z.L + c, R = z.R - c, T = z.T + m, B = z.T + m + h } : new RECT { L = z.L + c, R = z.R - c, T = z.B - m - h, B = z.B - m };
         if (reserver) Reserver(h + m);
-        _ajuste.MaxWidth = E.Principal ? Math.Max(300, Zone.W / E.Echelle - 2 * 440) : Zone.W / E.Echelle - 300;
+        _ajuste.MaxWidth = Complet ? Math.Max(300, Zone.W / E.Echelle - 2 * 440) : Zone.W / E.Echelle - 300;
         if (!_cachee && !_rentree) Show();
         Poser(Zone); Verres();
     }
@@ -208,7 +210,7 @@ class BarreEcran : Couche
     }
     public void Perf(double cpu, double? gpu)
     {
-        if (!E.Principal || _cachee) return;
+        if (!Complet || _cachee || _rentree) return;
         Un(_cpuT, _cpuB, cpu); _gpuBloc.Visibility = gpu == null ? Visibility.Collapsed : Visibility.Visible; if (gpu is { } g) Un(_gpuT, _gpuB, g);
         static void Un(TextBlock t, Border b, double v) { t.Text = $"{v:0} %"; Theme.Anime(b, WidthProperty, 62 * v / 100, 500); }
     }
@@ -219,7 +221,7 @@ class BarreEcran : Couche
     public void Pastille(int n) { _avisT.Text = n > 9 ? "9+" : n.ToString(); _avis.Visibility = n > 0 ? Visibility.Visible : Visibility.Collapsed; }
     public void Etat()
     {
-        if (!E.Principal || _cachee) return;
+        if (!Complet || _cachee || _rentree) return;
         var (n, m) = Son.Lire();
         _son.Data = Geometry.Parse(Theme.Traces[m || n == 0 ? "muet" : n < 50 ? "son1" : "son2"]);
         string r = "coupe";

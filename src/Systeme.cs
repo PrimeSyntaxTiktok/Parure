@@ -43,6 +43,7 @@ public class Config
     public bool MajAuto { get; set; } = true;
     public bool Escamote { get; set; } = true;
     public bool IlotJeu { get; set; } = true;
+    public string Autres { get; set; } = "complete"; // barre des autres ecrans : complete, simple (apps et heure), aucune
     public int Arrondi { get; set; } = 16;
     public bool HaloLarge { get; set; }
     public bool SurvolDevant { get; set; }

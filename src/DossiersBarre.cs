@@ -96,7 +96,7 @@ class DossierPanneau : Panneau
     void Lacher(MouseButtonEventArgs e)
     {
         if (_prise is not { } p) return; if (!_glisse) { _prise = null; return; } e.Handled = true; var ou = e.GetPosition(_p); bool dehors = Dehors(); Reposer(); Mouse.Capture(null);
-        if (dehors) { GetCursorPos(out var c); var z = B.Zone; int place = B.E.Principal && c.X >= z.L && c.X < z.R && c.Y >= z.T && c.Y < z.B ? B.IndexPour(c.X) : -1; N.FermerPanneaux(); DossiersBarre.Sortir(N.C, p.a.Epingle, place); N.Garder(); return; }
+        if (dehors) { GetCursorPos(out var c); var z = B.Zone; int place = B.Complet && c.X >= z.L && c.X < z.R && c.Y >= z.T && c.Y < z.B ? B.IndexPour(c.X) : -1; N.FermerPanneaux(); DossiersBarre.Sortir(N.C, p.a.Epingle, place); N.Garder(); return; }
         foreach (Touche t in _p.Children) if (t != p.t && new Rect(t.TranslatePoint(default, _p), t.RenderSize).Contains(ou)) { Ranger(p.t, t); return; }
     }
     public void Ranger(Touche de, Touche vers)

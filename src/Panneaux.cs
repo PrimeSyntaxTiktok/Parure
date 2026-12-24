@@ -12,12 +12,12 @@ namespace Barre;
 class Panneau : Couche
 {
     protected readonly Verre V = new();
-    protected readonly BarreEcran B; protected readonly Noyau N;
+    protected readonly BarreEcran B; protected readonly Noyau N; public BarreEcran Sur => B; internal static bool Doux; /* essais : sans prendre la main */
     bool _ferme; readonly TranslateTransform _t = new(); int _x; Menu1 _enfant;
     public Panneau(Noyau n, BarreEcran b, bool focus, double rayon = 18) : base(focus)
     {
         N = n; B = b; V.Style(rayon, .86, new Thickness(1)); Content = V; V.RenderTransform = _t; V.Opacity = 0;
-        if (focus) { Deactivated += (_, _) => { if (_enfant is not { Ferme: false }) Fermer(); }; PreviewKeyDown += (_, e) => { if (e.Key == Key.Escape) Fermer(); }; }
+        if (focus) { Deactivated += (_, _) => { if (!Doux && _enfant is not { Ferme: false }) Fermer(); }; PreviewKeyDown += (_, e) => { if (e.Key == Key.Escape) Fermer(); }; }
     }
     /// <summary>Affiche le panneau centré sur x (pixels écran), collé à la barre.</summary>
     public void Ouvrir(int x, bool focus = false)
@@ -48,7 +48,7 @@ class Panneau : Couche
     void Finir(RECT r, bool focus)
     {
         _t.Y = N.C.Haut ? -8 : 8; Theme.Anime(_t, TranslateTransform.YProperty, 0); Theme.Anime(V, OpacityProperty, 1, 130);
-        if (focus) { Activate(); PremierPlan(H); }
+        if (focus && !Doux) { Activate(); PremierPlan(H); }
         Ouvert(r);
     }
     protected virtual void Ouvert(RECT r) { }
@@ -122,22 +122,20 @@ class Menu1 : Panneau
 class Reglages : Panneau
 {
     static readonly string[] Couleurs = ["#FF8F45", "#FF5D73", "#F2C14E", "#5CC8FF", "#4FD6A5", "#F1ECE8"];
-    readonly StackPanel _p = new() { Margin = new Thickness(22), Width = 396 };
+    static StackPanel Colonne() => new() { Margin = new Thickness(22), Width = 396 };
+    StackPanel _p = Colonne();
     public Reglages(Noyau n, BarreEcran b) : base(n, b, true, 24)
     {
-        V.Contenu.Children.Add(_p); var c = n.C;
+        var cols = new StackPanel { Orientation = Orientation.Horizontal, Children = { _p } }; V.Contenu.Children.Add(cols); var c = n.C;
         _p.Children.Add(Theme.Texte("Réglages de la barre", 16, null, true));
         Choix("Style", [("Flottante", "flottante"), ("Îlots", "ilots"), ("Pleine largeur", "pleine")], c.Style, v => c.Style = v);
         Choix("Position", [("Bas", "0"), ("Haut", "1")], c.Haut ? "1" : "0", v => c.Haut = v == "1");
         Choix("Taille", [("Compacte", "52"), ("Normale", "64"), ("Grande", "76")], c.Taille.ToString(), v => c.Taille = int.Parse(v));
         Choix("Masquage", [("Jamais", "0"), ("Automatique", "1")], c.Escamote ? "1" : "0", v => c.Escamote = v == "1");
-        if (Atelier.Est("ilot")) Choix("Îlot en jeu", [("Caché", "0"), ("Visible", "1")], c.IlotJeu ? "1" : "0", v => { c.IlotJeu = v == "1"; Ilot.Jeu = c.IlotJeu; }, false);
-        if (Atelier.Est("arrondis")) Choix("Coins d'écran", [("Discrets", "10"), ("Moyens", "16"), ("Marqués", "26")], c.Arrondi.ToString(), v => { c.Arrondi = int.Parse(v); Arrondis.Rayon = c.Arrondi; Arrondis.Regler(true); }, false);
-        if (Atelier.Est("halo")) Choix("Halo", [("Fin", "0"), ("Large", "1")], c.HaloLarge ? "1" : "0", v => { c.HaloLarge = v == "1"; Halo.Large = c.HaloLarge; Halo.Regler(true); }, false);
-        if (Atelier.Est("survol")) Choix("Fenêtre survolée", [("Reste derrière", "0"), ("Passe devant", "1")], c.SurvolDevant ? "1" : "0", v => { c.SurvolDevant = v == "1"; Survole.Devant = c.SurvolDevant; Survole.Regler(true); }, false);
+        if (n.Ecrans > 1) Choix("Autres écrans", [("Complète", "complete"), ("Simple", "simple"), ("Aucune", "aucune")], c.Autres, v => c.Autres = v);
         Titre("Opacité");
         var g = new DockPanel(); var val = Theme.Texte(c.Opacite.ToString(), 14, Theme.Doux); val.Width = 40; val.TextAlignment = TextAlignment.Right; DockPanel.SetDock(val, Dock.Right); g.Children.Add(val);
-        var cu = new Curseur(20, 100, c.Opacite); cu.Change += v => val.Text = v.ToString(); cu.Fini += v => { c.Opacite = v; n.Appliquer(true); }; g.Children.Add(cu); _p.Children.Add(g);
+        var cu = new Curseur(20, 100, c.Opacite); cu.Change += v => val.Text = v.ToString(); cu.Fini += v => { c.Opacite = v; n.Appliquer(true, B.E.H); }; g.Children.Add(cu); _p.Children.Add(g);
         Titre("Couleur");
         var cs = new StackPanel { Orientation = Orientation.Horizontal };
         foreach (var k in Couleurs)
@@ -149,6 +147,15 @@ class Reglages : Panneau
         Marquer(); _p.Children.Add(cs);
         var off = new Touche(new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center, Children = { Theme.Icone("crayon"), Esp(Theme.Texte(Atelier.Nom, 14.5)) } }) { Height = 44, Margin = new Thickness(0, 20, 0, 0), Repos = Theme.Plein };
         off.Peindre(); off.Clic += () => { n.FermerPanneaux(); MenusSys.OuvrirAtelier(); }; _p.Children.Add(off);
+        // deuxieme colonne : le reste de l'ecran
+        if (new[] { "ilot", "arrondis", "halo", "survol" }.Any(Atelier.Est))
+        {
+            _p = Colonne(); _p.Margin = new Thickness(8, 22, 22, 22); cols.Children.Add(_p); _p.Children.Add(Theme.Texte("Écran et fenêtres", 16, null, true));
+            if (Atelier.Est("ilot")) Choix("Îlot en jeu", [("Caché", "0"), ("Visible", "1")], c.IlotJeu ? "1" : "0", v => { c.IlotJeu = v == "1"; Ilot.Jeu = c.IlotJeu; }, false);
+            if (Atelier.Est("arrondis")) Choix("Coins d'écran", [("Discrets", "10"), ("Moyens", "16"), ("Marqués", "26")], c.Arrondi.ToString(), v => { c.Arrondi = int.Parse(v); Arrondis.Rayon = c.Arrondi; Arrondis.Regler(true); }, false);
+            if (Atelier.Est("halo")) Choix("Halo", [("Fin", "0"), ("Large", "1")], c.HaloLarge ? "1" : "0", v => { c.HaloLarge = v == "1"; Halo.Large = c.HaloLarge; Halo.Regler(true); }, false);
+            if (Atelier.Est("survol")) Choix("Fenêtre survolée", [("Reste derrière", "0"), ("Passe devant", "1")], c.SurvolDevant ? "1" : "0", v => { c.SurvolDevant = v == "1"; Survole.Devant = c.SurvolDevant; Survole.Regler(true); }, false);
+        }
         static TextBlock Esp(TextBlock t) { t.Margin = new Thickness(10, 0, 0, 1); return t; }
     }
     void Titre(string t) { var x = Theme.Texte(t, 14, Theme.Doux); x.Margin = new Thickness(0, 16, 0, 8); _p.Children.Add(x); }
@@ -159,7 +166,7 @@ class Reglages : Panneau
         {
             var tx = Theme.Texte(nom, 14.5, val == actuel ? Theme.Encre : Theme.Doux); tx.HorizontalAlignment = HorizontalAlignment.Center;
             var b = new Touche(tx, 10) { Height = 36, Margin = new Thickness(4) }; Peindre(b, val == actuel);
-            b.Clic += () => { if (val == actuel) return; actuel = val; foreach (var o in bs) { Peindre(o, o == b); ((TextBlock)o.Child).Foreground = o == b ? Theme.Encre : Theme.Doux; } a(val); N.C.Enregistrer(); if (refaire) N.Appliquer(true); };
+            b.Clic += () => { if (val == actuel) return; actuel = val; foreach (var o in bs) { Peindre(o, o == b); ((TextBlock)o.Child).Foreground = o == b ? Theme.Encre : Theme.Doux; } a(val); N.C.Enregistrer(); if (refaire) N.Appliquer(true, B.E.H); };
             bs.Add(b); g.Children.Add(b);
         }
         _p.Children.Add(new Border { Background = Theme.Plein, CornerRadius = new CornerRadius(13), Child = g });
