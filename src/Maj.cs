@@ -11,7 +11,7 @@ namespace Barre;
 /// <summary>Mises à jour depuis les releases GitHub : téléchargées et vérifiées en silence, posées quand le PC est au repos ou à l'ouverture de Windows.</summary>
 static class Maj
 {
-    const string Depot = "PrimeSyntaxTiktok/Parure", Fichier = "Parure.exe"; const long Max = 200L << 20;
+    const string Depot = "Zelyvaro/Parure", Fichier = "Parure.exe"; const long Max = 200L << 20;
     static string Dos { get { var d = Path.Combine(Dossier.Chemin, "maj"); Directory.CreateDirectory(d); return d; } }
     static string Essai => Path.Combine(Dos, "essai.txt");
     static Version Ici => new(typeof(Maj).Assembly.GetName().Version.ToString(3));

@@ -2,7 +2,7 @@
 
 Un autre visage pour Windows 11 : barre des tâches, menu Démarrer, bureau, explorateur de fichiers, paramètres, clic droit, notifications, sons, pointeurs, icônes. Tout dans le même style, dans la couleur de ton choix.
 
-[Télécharger Parure.exe](https://github.com/PrimeSyntaxTiktok/Parure/releases/latest/download/Parure.exe) : un seul fichier. Windows 11, 64 bits, avec [.NET 8 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/8.0).
+[Télécharger Parure.exe](https://github.com/Zelyvaro/Parure/releases/latest/download/Parure.exe) : un seul fichier. Windows 11, 64 bits, avec [.NET 8 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/8.0).
 
 - **À la carte** : 84 éléments, chacun s'installe et se retire d'un clic.
 - **Réversible** : les réglages d'origine de Windows sont gardés avant chaque changement, et rendus au retrait.
