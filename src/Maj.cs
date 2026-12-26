@@ -76,18 +76,20 @@ static class Maj
         if (Prete() is not { } p) return false; File.WriteAllText(Essai, p.v.ToString()); Dossier.Journal($"pose de la {p.v}"); var a = fenetre ? "--maj --fenetre" : "--maj";
         if (Atelier.Isole || !Natif.LancerIndependant(p.f, a)) Process.Start(new ProcessStartInfo(p.f, a) { UseShellExecute = false }); return true;
     }
-    /// <summary>Exécuté par la nouvelle version.</summary>
-    public static int Installer(bool fenetre)
+    static string Faite => Path.Combine(Dos, "faite.txt");
+    /// <summary>Exécuté par la nouvelle version, toujours dans une fenêtre visible. fenetre = demandé par l'utilisateur, l'app se rouvre ensuite.</summary>
+    public static int Installer(bool fenetre) => Pose.Fenetre(async f =>
     {
-        var app = new System.Windows.Application { ShutdownMode = System.Windows.ShutdownMode.OnExplicitShutdown }; SynchronizationContext.SetSynchronizationContext(new System.Windows.Threading.DispatcherSynchronizationContext(app.Dispatcher)); Theme.Choisir(Config.Charger().Couleur);
-        app.Dispatcher.BeginInvoke(async () =>
-        {
-            try { await Atelier.MettreAJour(); } catch (Exception e) { Dossier.Journal("mise a jour : " + e); }
-            try { await Atelier.Assurer(); } catch (Exception e) { Dossier.Journal("mise a jour, reprise : " + e); }
-            app.Shutdown();
-        });
-        app.Run(); if (fenetre) Process.Start(new ProcessStartInfo(File.Exists(Atelier.Exe) ? Atelier.Exe : Environment.ProcessPath) { UseShellExecute = false });
-        return 0;
+        var avant = File.Exists(Atelier.Exe) ? Numero(Atelier.Exe) : null; f.ShowActivated = fenetre; f.Progres("MISE À JOUR", avant == null || avant >= Ici ? $"Parure {Ici}" : $"{avant} → {Ici}"); f.Show();
+        try { await Atelier.MettreAJour(f.Avance); await Atelier.Assurer(); f.Avance(1, "Terminé"); await Task.Delay(600); }
+        catch (Exception e) { Dossier.Journal("mise a jour : " + e); try { await Atelier.Assurer(); } catch (Exception x) { Dossier.Journal("mise a jour, reprise : " + x); } f.Erreur("Mise à jour impossible", e.Message, null); return; }
+        if (!fenetre && avant != null && avant < Ici) File.WriteAllText(Faite, $"{avant} → {Ici}"); f.Fini("MISE À JOUR", $"Parure {Ici}", "La mise à jour est terminée.", null, null); await Task.Delay(fenetre ? 1300 : 3500); f.Close();
+        if (fenetre) Process.Start(new ProcessStartInfo(File.Exists(Atelier.Exe) ? Atelier.Exe : Environment.ProcessPath) { UseShellExecute = false });
+    });
+    /// <summary>Après une mise à jour faite en l'absence de l'utilisateur : le dit à son retour, jamais pendant un jeu.</summary>
+    static void Annoncer(bool libre)
+    {
+        if (!libre || !File.Exists(Path.Combine(Dossier.Chemin, "maj", "faite.txt")) || Veille.Repos() > .5 || Partie.EnCours()) return; var t = File.ReadAllText(Faite); File.Delete(Faite); Vignette0.Dire("Parure est à jour : " + t);
     }
     /// <summary>Retire les téléchargements déjà posés.</summary>
     static void Ranger()
@@ -103,12 +105,13 @@ static class Maj
         if (_pose) return;
         try
         {
+            Annoncer(libre);
             if (DateTime.Now >= _prochaine)
             {
                 _prochaine = DateTime.Now.AddHours(4); await Task.Run(() => { Ranger(); Atelier.Nettoyer(); Sauvegarde.DuJour(); });
                 if (auto && !Atelier.Isole) try { await Chercher(); } catch (Exception e) { Dossier.Journal("mise a jour : " + e.Message); }
             }
-            if (auto && libre && Veille.Repos() >= 4 && Prete(true) != null && !await Veille.Occupe()) _pose = Poser();
+            if (auto && libre && Veille.Repos() >= 4 && Prete(true) != null && !Partie.EnCours() && !await Veille.Occupe()) _pose = Poser();
         }
         catch (Exception e) { Dossier.Journal("mise a jour : " + e.Message); }
     }
@@ -138,15 +141,18 @@ static class Sauvegarde
     }
     public static void DuJour() { var l = Liste(); if (l.Count == 0 || l[0].t.Date != DateTime.Today) Faire(); }
 
+    /// <summary>Un fichier exporté par Parure, lisible en entier.</summary>
+    public static bool Valable(string zip) { try { var d = Dans(zip); foreach (var (n, t) in d) if (n.EndsWith(".json")) JsonDocument.Parse(t).Dispose(); return d.ContainsKey("reglages.json") && d.ContainsKey("elements.json"); } catch { return false; } }
+
     /// <summary>Remet les réglages et les éléments installés comme ils étaient.</summary>
     public static async Task Rendre(string zip)
     {
-        var d = await Task.Run(() => Dans(zip)); foreach (var (n, t) in d) JsonDocument.Parse(t).Dispose(); // une copie abimee ne remplace rien
+        var d = await Task.Run(() => Dans(zip)); foreach (var (n, t) in d) if (n.EndsWith(".json")) JsonDocument.Parse(t).Dispose(); // une copie abimee ne remplace rien
         var couleur = Config.Charger().Couleur; var veut = d.TryGetValue("elements.json", out var x) ? JsonSerializer.Deserialize<HashSet<string>>(x) : null; await Task.Run(Faire);
         await Atelier.Arreter();
         foreach (var n in Quoi) if (n != "elements.json") { var f = Dossier.Fichier(n); if (d.TryGetValue(n, out var t)) { File.WriteAllText(f + ".tmp", t); File.Move(f + ".tmp", f, true); } else File.Delete(f); }
         Theme.Choisir(Config.Charger().Couleur);
-        if (veut != null) { foreach (var e in Atelier.Tous.Reverse()) if (Atelier.Est(e.Id) && !veut.Contains(e.Id)) await Atelier.Retirer(e.Id); foreach (var e in Atelier.Tous) if (veut.Contains(e.Id) && !Atelier.Est(e.Id)) await Atelier.Installer(e.Id); }
+        if (veut != null) { foreach (var e in Atelier.Tous.Reverse()) if (Atelier.Est(e.Id) && !veut.Contains(e.Id)) await Atelier.Retirer(e.Id); await Atelier.InstallerLot(veut); }
         if (couleur != Config.Charger().Couleur) await Coquille.Sta(() => { Apparence.Refaire().GetAwaiter().GetResult(); return 0; }); await Atelier.Assurer(); Atelier.Prevenir(); Fichiers.Envoyer("couleur:", null);
     }
 }

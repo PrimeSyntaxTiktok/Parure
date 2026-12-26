@@ -18,18 +18,20 @@ namespace Barre;
 class Raccourcis : Flottant
 {
     static Raccourcis _l; public static void Basculer() { if (_l is { Ferme: false }) { _l.Fermer(); return; } _l = new Raccourcis { E = Fige ?? Question.Curseur0() }; _l.Placer((w, h, z, s) => ((z.L + z.R - w) / 2, (z.T + z.B - h) / 2)); if (Fige != null) return; _l.Activate(); PremierPlan(_l.H); }
-    static readonly (string titre, (string id, string t, string nom)[] l)[] Tous =
+    internal static readonly (string titre, (string id, string t, string nom)[] l)[] Tous =
     [
         ("Windows", [("menu", "Win", "Menu Démarrer"), ("fichiers", "Win E", "Explorateur"), ("centre", "Win A", "Centre de contrôle"), ("centre", "Win N", "Calendrier"), ("tableau", "Win W", "Tableau de bord"), ("chiffres", "Win 1…9", "App de la barre"), ("executer", "Win R", "Exécuter"), ("menu", "Win X", "Menu système"), ("parametres", "Win I", "Paramètres"), ("projeter", "Win P", "Projeter"), ("taches", "Ctrl Maj Échap", "Gestionnaire"), ("raccourcis", "Win F1", "Raccourcis")]),
         ("Fenêtres", [("alttab", "Alt Tab", "Changer d'app"), ("bureaux", "Win Tab", "Vue des bureaux"), ("ancrage", "Win Flèches", "Ranger la fenêtre"), ("titre", "Alt Espace", "Menu de la fenêtre"), ("deplacer", "Win Glisser", "Déplacer"), ("deplacer", "Win Clic droit", "Agrandir"), ("deplacer", "Win Molette", "Transparence"), ("roue", "Win Clic molette", "Roue des apps"), ("rouvrir", "Win Maj T", "Rouvrir une app")]),
         ("Outils", [("presse", "Win V", "Presse-papiers"), ("emoji", "Win .", "Emojis"), ("capture", "Win Maj S", "Capture"), ("filmer", "Win Maj R", "Filmer l'écran"), ("dessiner", "Win Maj D", "Dessiner sur l'écran"), ("pipette", "Win Maj C", "Pipette"), ("regle", "Win Ctrl M", "Règle"), ("sortie", "Win Ctrl V", "Sortie du son"), ("voix", "Win Ctrl Entrée", "Lire la sélection"), ("clavier", "Win Ctrl O", "Clavier à l'écran"), ("loupe", "Win +", "Loupe"), ("jeu", "Win G", "Barre de jeu"), ("souris", "Ctrl Ctrl", "Projecteur")]),
     ];
+    /// <summary>Un raccourci dessiné touche par touche.</summary>
+    public static StackPanel Capsules(string k) { var ks = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right }; foreach (var x in k.Replace("Clic molette", "Clic_molette").Replace("Clic droit", "Clic_droit").Split(' ')) { var y = Theme.Texte(x.Replace('_', ' '), 12.5, null, true); y.Margin = new Thickness(8, 0, 8, 1); ks.Children.Add(new Border { MinWidth = 26, Height = 26, CornerRadius = new CornerRadius(8), Background = Theme.Survol, Margin = new Thickness(4, 0, 0, 0), Child = new Grid { HorizontalAlignment = HorizontalAlignment.Center, Children = { y } } }); } return ks; }
     Raccourcis() : base(true, 26, .95)
     {
         var g = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(16, 20, 16, 22) }; foreach (var (titre, l) in Tous)
         {
             var p = new StackPanel { Width = 330, Margin = new Thickness(14, 0, 14, 0) }; var t = Theme.Texte(titre, 14, Theme.Accent, true); t.Margin = new Thickness(0, 0, 0, 8); p.Children.Add(t);
-            foreach (var (id, k, n) in l) { if (!Atelier.Est(id)) continue; var ks = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right }; foreach (var x in k.Replace("Clic molette", "Clic_molette").Replace("Clic droit", "Clic_droit").Split(' ')) { var y = Theme.Texte(x.Replace('_', ' '), 12.5, null, true); y.Margin = new Thickness(8, 0, 8, 1); ks.Children.Add(new Border { MinWidth = 26, Height = 26, CornerRadius = new CornerRadius(8), Background = Theme.Survol, Margin = new Thickness(4, 0, 0, 0), Child = new Grid { HorizontalAlignment = HorizontalAlignment.Center, Children = { y } } }); } DockPanel.SetDock(ks, Dock.Right); p.Children.Add(new DockPanel { Height = 35, Children = { ks, Theme.Texte(n, 14) } }); }
+            foreach (var (id, k, n) in l) { if (!Atelier.Est(id)) continue; var ks = Capsules(k); DockPanel.SetDock(ks, Dock.Right); p.Children.Add(new DockPanel { Height = 35, Children = { ks, Theme.Texte(n, 14) } }); }
             if (p.Children.Count > 1) g.Children.Add(p);
         }
         V.Contenu.Children.Add(g); Deactivated += (_, _) => Fermer(); PreviewKeyDown += (_, e) => { if (e.Key == Key.Escape) Fermer(); };

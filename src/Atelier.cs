@@ -56,6 +56,8 @@ static class Atelier
     }
     // la barre existait avant l'atelier : ce qui etait en place le reste
     static HashSet<string> Avant() { var h = new HashSet<string> { "barre", "menu", "centre" }; if (Config.Charger().Explorateur) h.Add("fichiers"); return h; }
+    /// <summary>Écrit la liste avant tout enregistrement des réglages : sans elle, des réglages seuls font croire à l'ancienne barre d'avant l'atelier.</summary>
+    public static void Fixer() { if (!File.Exists(Liste)) Ecrire(Lire()); }
     static void Ecrire(HashSet<string> h) { File.WriteAllText(Liste + ".tmp", JsonSerializer.Serialize(h.Order())); File.Move(Liste + ".tmp", Liste, true); _actifs = h; }
 
     /* installer / retirer */
@@ -74,12 +76,30 @@ static class Atelier
     }
     // les dessins prennent une fraction de seconde : hors de la fenetre pour qu'elle reste fluide
     static Task EnFond(Func<Task> f) => Coquille.Sta(() => { f().GetAwaiter().GetResult(); return 0; });
-    public static async Task RetirerTout()
+    /// <summary>Installe plusieurs éléments d'affilée, avec un seul redémarrage à la fin. Rend les noms de ceux qui n'ont pas pu être posés.</summary>
+    public static async Task<List<string>> InstallerLot(IEnumerable<string> ids, Action<double, string> avance = null)
     {
-        Sauvegarde.Faire();
-        foreach (var e in Tous.Reverse()) if (Est(e.Id)) try { await Retirer(e.Id); } catch (Exception x) { Dossier.Journal($"retrait {e.Id} : {x}"); }
-        await Arreter(); Inscrire(false);
+        var veut = new HashSet<string>(ids); foreach (var e in Tous) if (veut.Contains(e.Id) && e.Besoin != null) veut.Add(e.Besoin);
+        var l = Tous.Where(e => veut.Contains(e.Id) && !Est(e.Id)).OrderBy(e => e.Besoin == null ? 0 : 1).ToList(); var rates = new List<string>(); await Task.Run(Copier);
+        for (int i = 0; i < l.Count; i++)
+        {
+            avance?.Invoke((double)i / (l.Count + 1), l[i].Nom); var id = l[i].Id; if (l[i].Besoin != null && !Est(l[i].Besoin)) { rates.Add(l[i].Nom); continue; }
+            try { await EnFond(() => Apparence.Poser(id)); Ecrire([.. Lire(), id]); } catch (Exception e) { Dossier.Journal($"installer {id} : {e}"); rates.Add(l[i].Nom); }
+        }
+        avance?.Invoke((double)l.Count / (l.Count + 1), "Démarrage"); Inscrire(true); await Service(l.Any(e => e.Id is "barre" or "police")); avance?.Invoke(1, "Terminé"); return rates;
     }
+    /// <summary>Rend Windows d'origine : le fond s'arrête une fois, puis chaque élément est rendu.</summary>
+    public static async Task RetirerTout(Action<double, string> avance = null)
+    {
+        Sauvegarde.Faire(); var l = Tous.Reverse().Where(e => Est(e.Id)).ToList(); avance?.Invoke(0, "Arrêt"); Demarrage(false); await Arreter();
+        for (int i = 0; i < l.Count; i++)
+        {
+            avance?.Invoke((i + 1.0) / (l.Count + 1), l[i].Nom); var id = l[i].Id; try { await EnFond(() => Apparence.Rendre(id)); } catch (Exception x) { Dossier.Journal($"retrait {id} : {x}"); }
+            var h = new HashSet<string>(Lire()); h.Remove(id); Ecrire(h);
+        }
+        Inscrire(false); avance?.Invoke(1, "Terminé");
+    }
+    public static Task Relancer() => Service(true);
 
     /// <summary>Place l'app dans son dossier d'installation, même si l'ancienne tourne encore.</summary>
     public static bool Copier()
@@ -91,17 +111,19 @@ static class Atelier
         File.Move(Exe + ".neuf", Exe); Inscrire(true); return true;
     }
     /// <summary>À l'ouverture d'une version plus récente : remplace celle qui est installée, ou reprend l'ancienne barre.</summary>
-    public static async Task MettreAJour()
+    public static async Task MettreAJour(Action<double, string> avance = null)
     {
         if (Lire().Count == 0 || string.Equals(Environment.ProcessPath, Exe, StringComparison.OrdinalIgnoreCase)) return;
         if (File.Exists(Exe) && Version_(Exe) > Version_(Environment.ProcessPath)) return;
-        if (!File.Exists(Liste)) Ecrire(Lire()); Sauvegarde.Faire();
+        avance?.Invoke(.1, "Sauvegarde des réglages"); if (!File.Exists(Liste)) Ecrire(Lire()); Sauvegarde.Faire(); avance?.Invoke(.25, "Copie des fichiers");
         bool renomme = !Isole && File.Exists(AncienExe) && !File.Exists(Exe), neuf = await Task.Run(Copier); if (renomme) await Renommer();
-        if (neuf || !EnMarche()) await Service(true);
+        avance?.Invoke(.45, "Redémarrage"); if (neuf || !EnMarche()) await Service(true); avance?.Invoke(.8, "Vérification");
         if (!neuf || _avant == null) return; await Task.Delay(4000); if (EnMarche() || !Tous.Any(e => e.Fond && Est(e.Id))) return;
         // la nouvelle version ne tient pas : l'ancienne reprend sa place
-        Dossier.Journal($"la v{Version} ne demarre pas, retour a la precedente"); File.Move(Exe, Path.Combine(Maison, $"ancien-{DateTime.Now:HHmmssfff}.exe")); File.Move(_avant, Exe); await Service(true);
+        Dossier.Journal($"la v{Version} ne demarre pas, retour a la precedente"); File.Move(Exe, Path.Combine(Maison, $"ancien-{DateTime.Now:HHmmssfff}.exe")); File.Move(_avant, Exe); await Service(true); throw new InvalidOperationException("La nouvelle version n'a pas démarré. La précédente a été remise.");
     }
+    /// <summary>Pose l'app et ses raccourcis sans aucun élément.</summary>
+    public static async Task Preparer() { await Task.Run(Copier); Inscrire(true); }
     static string _avant;
 
     /* passage du nom Atelier au nom Parure */
@@ -133,7 +155,7 @@ static class Atelier
         foreach (var d in new[] { "fonds", "icones", "pointeurs", "polices", "sons", "types" }.Select(d => Path.Combine(AncienneMaison, d)).Where(Directory.Exists)) { foreach (var f in Directory.GetFiles(d)) try { File.Delete(f); } catch { } try { Directory.Delete(d); } catch { } }
         foreach (var f in Directory.GetFiles(AncienneMaison, "ancien-*.exe").Append(AncienExe)) try { File.Delete(f); } catch { } try { Directory.Delete(AncienneMaison); } catch { }
     }
-    static Version Version_(string f) { try { return new Version(FileVersionInfo.GetVersionInfo(f).FileVersion); } catch { return new Version(0, 0); } }
+    public static Version Version_(string f) { try { return new Version(FileVersionInfo.GetVersionInfo(f).FileVersion); } catch { return new Version(0, 0); } }
 
     /* processus de fond */
     public static bool EnMarche() { if (!Mutex.TryOpenExisting(NomSeul + Iso, out var m)) return false; m.Dispose(); return true; }

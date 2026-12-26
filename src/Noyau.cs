@@ -16,14 +16,16 @@ static class Programme
         if (args.Length > 0 && args[0] == "--fichiers") return Fichiers.Principal(args);
         if (args.Contains("--taches")) return Taches.Principal();
         if (args.Length == 2 && args[0] == "--installer") return Atelier.EnLigne(args[1].Split(','));
+        if (args.Length > 1 && args[0] == "--poser") return Pose.EnLigne(args[1], Array.IndexOf(args, "--couleur") is > 0 and var ic && ic + 1 < args.Length ? args[ic + 1] : null);
+        if (args.Contains("--retirer-tout")) return Pose.Retirer();
         if (args.Contains("--maj")) return Maj.Installer(args.Contains("--fenetre"));
         if (args.Length > 0 && args[0] is "--parametres" or "--image" or "--notes" or "--calc" or "--lecteur" or "--proprietes" or "--horloge" or "--archive" or "--pdf" or "--dessin" or "--magneto" or "--polices" or "--caracteres" or "--pc" or "--fonds") return Outils.Principal(args);
-        if (!args.Contains("--fond") && !args.Contains("--demarrage") && !args.Contains("--essai")) return AtelierVue.Principal(args.Contains("--retirer-tout"));
+        if (!args.Contains("--fond") && !args.Contains("--demarrage") && !args.Contains("--essai")) return AtelierVue.Principal();
         var iso = string.IsNullOrEmpty(Environment.GetEnvironmentVariable("BARRE_DATA")) ? "" : ".Essai"; // un test isole ne coupe pas la vraie barre
         using var arret = new EventWaitHandle(false, EventResetMode.AutoReset, @"Local\PrimeSyntax.Barre.Arret" + iso);
         using var seul = new Mutex(true, @"Local\PrimeSyntax.Barre" + iso, out bool premier);
         if (!premier) return 0;
-        if (args.Contains("--fond") && Config.Charger().MajAuto && Maj.Prete(true) != null && Maj.Poser()) return 0; // une version attendait : elle prend la place avant que la barre ne s'affiche
+        if (args.Contains("--fond") && Config.Charger().MajAuto && Maj.Prete(true) != null && !Partie.EnCours() && Maj.Poser()) return 0; // une version attendait : elle prend la place avant que la barre ne s'affiche
         using var relire = new EventWaitHandle(false, EventResetMode.AutoReset, Atelier.NomRelire + iso);
         arret.Reset();
         var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };

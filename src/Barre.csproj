@@ -8,7 +8,7 @@
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <AssemblyName>Parure</AssemblyName>
     <RootNamespace>Barre</RootNamespace>
-    <Version>0.12.1</Version>
+    <Version>0.13.0</Version>
     <Product>Parure</Product>
     <AssemblyTitle>Parure</AssemblyTitle>
     <ApplicationManifest>app.manifest</ApplicationManifest>
@@ -22,6 +22,8 @@
   </PropertyGroup>
   <ItemGroup>
     <EmbeddedResource Include="emojis.txt" LogicalName="emojis.txt" />
+    <EmbeddedResource Include="images\symbole.png" LogicalName="symbole.png" />
+    <EmbeddedResource Include="..\release-notes\*.md" LogicalName="notes/%(Filename)" />
     <EmbeddedResource Include="polices\*.ttf" LogicalName="%(Filename)%(Extension)" />
   </ItemGroup>
 </Project>
